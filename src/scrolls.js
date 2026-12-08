@@ -1,9 +1,21 @@
 export function mountScrolls(game) {
-  return [...Array(4)].map((_, slot) => {
+  const stage = document.createElement('div');
+  stage.className = 'scroll-stage';
+  stage.setAttribute('aria-label', '四幅并列画卷');
+  game.append(stage);
+  const bounds = [
+    { left: 1.86, width: 22.95 },
+    { left: 26.18, width: 23.13 },
+    { left: 50.69, width: 22.95 },
+    { left: 75.13, width: 23.07 },
+  ];
+  return bounds.map(({ left, width }, slot) => {
     const scroll = document.createElement('section');
-    scroll.className = 'scroll'; scroll.dataset.slot = slot; scroll.setAttribute('aria-label', `画卷 ${slot + 1}`);
-    scroll.innerHTML = '<div class="rod rod-top"></div><div class="paper"></div><div class="rod rod-bottom"></div>';
-    game.append(scroll); return scroll;
+    scroll.className = 'scroll'; scroll.dataset.slot = slot;
+    scroll.setAttribute('aria-label', `画卷 ${slot + 1}`);
+    scroll.style.left = `${left}%`; scroll.style.width = `${width}%`;
+    scroll.innerHTML = '<div class="paper"></div>';
+    stage.append(scroll); return scroll;
   });
 }
 export function renderScrolls(scrolls, state) {
