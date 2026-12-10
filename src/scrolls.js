@@ -4,6 +4,10 @@ export function mountScrolls(game) {
   const stage = document.createElement('div');
   stage.className = 'scroll-stage';
   stage.setAttribute('aria-label', '四幅并列画卷');
+  const backdrop = document.createElement('div');
+  backdrop.className = 'scroll-backdrop';
+  backdrop.style.backgroundImage = `url("${scrollSheet}")`;
+  stage.append(backdrop);
   game.append(stage);
   const bounds = [
     { left: 1.86, width: 22.95 },
@@ -19,7 +23,19 @@ export function mountScrolls(game) {
     scroll.innerHTML = '<div class="paper"></div>';
     stage.append(scroll); return scroll;
   });
+  const covers = bounds.map(({ left, width }, slot) => {
+    if (slot === 1) return null;
+    const cover = document.createElement('div');
+    cover.className = 'scroll-reveal-cover';
+    cover.dataset.slot = slot;
+    cover.style.left = `${left}%`;
+    cover.style.width = `${width}%`;
+    stage.append(cover);
+    return cover;
+  });
   scrolls.stage = stage;
+  scrolls.backdrop = backdrop;
+  scrolls.covers = covers;
   return scrolls;
 }
 export function renderScrolls(scrolls, state) {
