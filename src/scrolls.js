@@ -28,12 +28,19 @@ export function renderScrolls(scrolls, state) {
     let item = document.querySelector(`.artwork[data-layer-id="${layer.id}"]`);
     if (!item) {
       item = document.createElement('div'); item.dataset.layerId = layer.id;
-      item.setAttribute('role', 'img'); item.setAttribute('aria-label', layer.name);
+      item.setAttribute('role', 'group'); item.setAttribute('aria-label', layer.name);
     }
     if (state.drag?.artwork === item) continue;
-    item.className = `artwork ${layer.type === 'overlay' ? 'artwork-overlay' : ''}${state.selectedId === layer.id ? ' is-selected' : ''}`;
+    item.className = `artwork ${state.selectedId === layer.id ? 'is-selected' : ''}`;
     item.style.setProperty('--art-color', layer.color);
     item.style.transform = `translate(${layer.x}%, ${layer.y}%)`;
+    if (layer.imageSrc) {
+      let image = item.querySelector('.topic-image');
+      if (!image) { image = document.createElement('img'); image.className = 'topic-image'; image.alt = '白虎岭山水画'; image.draggable = false; item.append(image); }
+      image.src = layer.imageSrc;
+    } else {
+      item.querySelector('.topic-image')?.remove();
+    }
     if (item.parentElement !== paper) paper.append(item);
   }
 }
