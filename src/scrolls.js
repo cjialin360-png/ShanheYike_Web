@@ -1,3 +1,5 @@
+import scrollSheet from './assets/four-scrolls.png';
+
 export function mountScrolls(game) {
   const stage = document.createElement('div');
   stage.className = 'scroll-stage';
@@ -9,7 +11,7 @@ export function mountScrolls(game) {
     { left: 50.69, width: 22.95 },
     { left: 75.13, width: 23.07 },
   ];
-  return bounds.map(({ left, width }, slot) => {
+  const scrolls = bounds.map(({ left, width }, slot) => {
     const scroll = document.createElement('section');
     scroll.className = 'scroll'; scroll.dataset.slot = slot;
     scroll.setAttribute('aria-label', `画卷 ${slot + 1}`);
@@ -17,6 +19,8 @@ export function mountScrolls(game) {
     scroll.innerHTML = '<div class="paper"></div>';
     stage.append(scroll); return scroll;
   });
+  scrolls.stage = stage;
+  return scrolls;
 }
 export function renderScrolls(scrolls, state) {
   const active = new Set(state.layers.map((layer) => layer.id));
