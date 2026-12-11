@@ -22,7 +22,7 @@ function percent(value, total) {
 
 export function mountScrolls(game, scrollSheet) {
   const stage = document.createElement('section');
-  stage.className = 'scroll-stage is-intro';
+  stage.className = 'scroll-stage is-intro is-closed';
   stage.setAttribute('aria-label', '四幅独立画卷');
 
   const backdrop = document.createElement('div');
@@ -78,7 +78,7 @@ export function mountScrolls(game, scrollSheet) {
     covers.set(slot, cover);
   });
 
-  game.replaceChildren(stage);
+  game.append(stage);
   scrolls.stage = stage;
   scrolls.backdrop = backdrop;
   scrolls.covers = covers;

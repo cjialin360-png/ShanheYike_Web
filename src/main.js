@@ -5,6 +5,7 @@ import openScroll from './assets/open-scroll.png';
 import whiteTigerRidge from './assets/white-tiger-ridge.png';
 import { createInitialState, resetState } from './state.js';
 import { mountScrolls, renderScrolls } from './scrolls.js';
+import { mountMap } from './map.js';
 import { startDrag, updateDrag, finishDrag } from './interaction.js';
 
 const DESIGN_WIDTH = 1671;
@@ -24,6 +25,45 @@ const game = document.querySelector('#game');
 const scrollNodes = mountScrolls(game, scrollSheet);
 const stage = scrollNodes.stage;
 let entranceComplete = false;
+let entranceStarted = false;
+const storyAssetsReady = Promise.all([
+  preload(scrollSheet),
+  preload(closedRollers),
+  preload(openScroll),
+  preload(whiteTigerRidge),
+]);
+
+async function enterStory(location) {
+  if (!location.storyEntry?.available) return;
+
+  if (entranceComplete) {
+    mapView.hide();
+    game.classList.add('is-scroll-active');
+    stage.classList.remove('is-closed');
+    return;
+  }
+  if (entranceStarted) return;
+
+  entranceStarted = true;
+  try {
+    await storyAssetsReady;
+  } catch (error) {
+    console.error('卷轴开场资源加载失败：', error);
+  }
+
+  mapView.hide();
+  game.classList.add('is-scroll-active');
+  stage.classList.remove('is-closed');
+  playEntrance().catch((error) => {
+    console.error('卷轴开场动画失败：', error);
+    stage.classList.add('is-ready', 'is-arrived', 'is-interactive');
+    game.classList.add('is-interactive');
+    entranceComplete = true;
+    render();
+  });
+}
+
+const mapView = mountMap(game, { onEnterStory: enterStory });
 
 function render() {
   renderScrolls(scrollNodes, state);
@@ -144,7 +184,6 @@ function waitForTransition(element, property, duration) {
 
 async function playEntrance() {
   const artwork = document.querySelector('.artwork[data-layer-id="white-tiger-ridge"]');
-  await Promise.all([preload(scrollSheet), preload(closedRollers), preload(openScroll), preload(whiteTigerRidge)]);
 
   const opening = makeOpening(artwork);
   setRevealProgress(opening, 0, stage.getBoundingClientRect().height);
@@ -211,13 +250,10 @@ document.querySelector('#reset').addEventListener('click', () => {
   render();
 });
 
-render();
-playEntrance().catch((error) => {
-  console.error('卷轴开场资源加载失败：', error);
-  stage.classList.add('is-ready', 'is-arrived');
-  stage.classList.remove('is-intro');
-  entranceComplete = true;
-  stage.classList.add('is-interactive');
-  game.classList.add('is-interactive');
-  render();
+document.querySelector('#return-map').addEventListener('click', () => {
+  game.classList.remove('is-scroll-active');
+  stage.classList.add('is-closed');
+  mapView.show();
 });
+
+render();
