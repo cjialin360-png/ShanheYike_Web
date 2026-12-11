@@ -7,6 +7,7 @@ import { createInitialState, resetState } from './state.js';
 import { mountScrolls, renderScrolls } from './scrolls.js';
 import { mountMap } from './map.js';
 import { startDrag, updateDrag, finishDrag } from './interaction.js';
+import { mountOpening } from './opening.js';
 
 const DESIGN_WIDTH = 1671;
 const DESIGN_HEIGHT = 941;
@@ -64,6 +65,8 @@ async function enterStory(location) {
 }
 
 const mapView = mountMap(game, { onEnterStory: enterStory });
+mapView.hide();
+mountOpening(game, { onComplete: () => mapView.show() });
 
 function render() {
   renderScrolls(scrollNodes, state);
