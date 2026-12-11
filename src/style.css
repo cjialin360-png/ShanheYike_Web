@@ -31,39 +31,31 @@ body {
 
 .scroll-stage {
   position: relative;
-  width: min(100vw, calc((100vh - 2cm) * 1.78311966));
-  aspect-ratio: 1669 / 936;
+  width: min(100vw, calc((100vh - 2cm) * 1.77577046));
+  aspect-ratio: 1671 / 941;
+  overflow: hidden;
   background: #fff;
+  visibility: hidden;
+}
+
+.scroll-stage.is-ready {
+  visibility: visible;
 }
 
 .scroll-backdrop {
   position: absolute;
+  z-index: 0;
   inset: 0;
   background-position: center;
   background-repeat: no-repeat;
   background-size: 100% 100%;
-  opacity: 1;
-  transition: opacity 800ms ease;
 }
 
 .scroll {
   position: absolute;
-  top: 11.22%;
-  height: 78%;
+  z-index: 1;
+  overflow: visible;
   touch-action: none;
-  opacity: 1;
-  transition: opacity 800ms ease;
-}
-
-.scroll-reveal-cover {
-  position: absolute;
-  z-index: 4;
-  top: 0;
-  height: 100%;
-  background: #fff;
-  opacity: 1;
-  pointer-events: none;
-  transition: opacity 800ms ease;
 }
 
 .paper {
@@ -76,7 +68,8 @@ body {
 .artwork {
   position: absolute;
   inset: 0;
-  background: var(--art-color);
+  overflow: hidden;
+  background: var(--art-color, #f5eddb);
   touch-action: none;
   cursor: grab;
   transition: filter 80ms ease;
@@ -99,11 +92,26 @@ body {
 .topic-image {
   position: absolute;
   inset: 0;
+  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   pointer-events: none;
   user-select: none;
+}
+
+.scroll-reveal-cover {
+  position: absolute;
+  z-index: 4;
+  inset-block: 0;
+  background: #fff;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity 600ms ease;
+}
+
+.scroll-reveal-cover.is-revealed {
+  opacity: 0;
 }
 
 .scroll-stage.is-intro > .scroll-backdrop,
@@ -112,143 +120,124 @@ body {
   pointer-events: none;
 }
 
-.opening-scroll {
+.scroll-stage.is-arrived > .scroll-backdrop,
+.scroll-stage.is-arrived > .scroll {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.opening-sequence {
   position: absolute;
   z-index: 10;
-  top: 0;
-  left: 38.435%;
-  width: 23.13%;
-  height: 100%;
-  perspective: 900px;
+  inset: 0;
+  overflow: hidden;
   pointer-events: none;
-  opacity: 1;
-  transition:
-    left 1600ms cubic-bezier(0.22, 0.78, 0.24, 1),
-    opacity 800ms ease;
 }
 
-.opening-native,
-.opening-reveal {
+.opening-fullscroll,
+.opening-art-window,
+.opening-panel-group,
+.opening-roller {
   position: absolute;
   inset: 0;
-  background-repeat: no-repeat;
-  background-color: #f5eddb;
+  width: 100%;
+  height: 100%;
 }
 
-.opening-native {
-  opacity: 0;
-  transition: opacity 700ms ease;
-}
-
-.opening-reveal {
+.opening-fullscroll {
   z-index: 1;
-  clip-path: inset(48% 0 48%);
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
   will-change: clip-path, opacity;
   transition: opacity 700ms ease;
 }
 
-.opening-native .paper,
-.opening-reveal .paper {
-  top: 11.22%;
-  height: 78%;
+.opening-art-window {
+  z-index: 2;
+  overflow: hidden;
+  will-change: clip-path;
+}
+
+.opening-heart-host,
+.opening-panel-heart-host {
+  position: absolute;
+  overflow: hidden;
+  left: 38.7463%;
+  top: 11.5834%;
+  width: 22.5613%;
+  height: 76.727%;
+}
+
+.opening-panel-group {
+  z-index: 3;
+  clip-path: inset(0 49.6703% 0 25.0748%);
+  transform: translateX(12.297%);
+  will-change: transform;
+}
+
+.opening-panel-background,
+.opening-panel-art-window {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.opening-panel-background {
+  z-index: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  opacity: 0;
+  transition: opacity 700ms ease;
+}
+
+.opening-panel-art-window {
+  z-index: 1;
+}
+
+.opening-panel-heart-host {
+  left: 26.4518%;
 }
 
 .opening-roller {
-  position: absolute;
-  z-index: 2;
-  left: 0;
-  width: 100%;
-  aspect-ratio: 1448 / 76;
+  z-index: 4;
   overflow: hidden;
-  transform: translateY(-50%) rotateX(0deg);
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  will-change: top, transform, opacity;
+  will-change: transform, opacity;
   transition: opacity 700ms ease;
 }
 
 .opening-roller img {
   position: absolute;
-  top: 0;
-  left: 0;
+  inset: 0;
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   max-width: none;
-  backface-visibility: hidden;
+  user-select: none;
 }
 
 .opening-roller-top {
-  top: 48%;
+  clip-path: inset(46.55% 0 50.05% 0);
 }
 
 .opening-roller-bottom {
-  top: 52%;
+  clip-path: inset(50.05% 0 46.44% 0);
 }
 
-.opening-scroll.is-playing .opening-reveal {
-  animation: scroll-reveal 5000ms linear forwards;
-}
-
-.opening-scroll.is-playing .opening-roller-top {
-  animation: roller-unroll-top 5000ms linear forwards;
-}
-
-.opening-scroll.is-playing .opening-roller-bottom {
-  animation: roller-unroll-bottom 5000ms linear forwards;
-}
-
-.opening-scroll.is-settling .opening-native {
-  opacity: 1;
-}
-
-.opening-scroll.is-settling .opening-reveal,
-.opening-scroll.is-settling .opening-roller {
+.opening-sequence.is-morphing .opening-fullscroll,
+.opening-sequence.is-morphing .opening-roller {
   opacity: 0;
 }
 
-.opening-scroll.is-moving {
-  left: 26.18%;
-}
-
-.scroll-stage.is-arrived > .scroll-backdrop,
-.scroll-stage.is-arrived > .scroll {
+.opening-sequence.is-morphing .opening-panel-background {
   opacity: 1;
 }
 
-.scroll-stage.is-uncovering > .scroll-reveal-cover {
-  opacity: 0;
-}
-
-@keyframes scroll-reveal {
-  from {
-    clip-path: inset(48% 0 48%);
-  }
-  to {
-    clip-path: inset(4.6% 0 5%);
-  }
-}
-
-@keyframes roller-unroll-top {
-  from {
-    top: 48%;
-    transform: translateY(-50%) rotateX(0deg);
-  }
-  to {
-    top: 4.6%;
-    transform: translateY(-50%) rotateX(720deg);
-  }
-}
-
-@keyframes roller-unroll-bottom {
-  from {
-    top: 52%;
-    transform: translateY(-50%) rotateX(0deg);
-  }
-  to {
-    top: 95%;
-    transform: translateY(-50%) rotateX(-720deg);
-  }
+.opening-sequence.is-moving .opening-panel-group {
+  transform: translateX(0);
+  transition: transform 1600ms cubic-bezier(0.22, 0.78, 0.24, 1);
 }
 
 #reset {
@@ -263,10 +252,11 @@ body {
   background: #fff;
   font: 12px system-ui;
   cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
 }
 
-@media (max-width: 700px) {
-  .scroll-stage {
-    width: min(100vw, calc((100vh - 2cm) * 1.78311966));
-  }
+#game.is-interactive + #reset {
+  opacity: 1;
+  visibility: visible;
 }

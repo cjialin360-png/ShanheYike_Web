@@ -1,13 +1,27 @@
 import './style.css';
 import scrollSheet from './assets/four-scrolls.png';
-import rollerSheet from './assets/double-rollers.png';
+import closedRollers from './assets/closed-rollers.png';
+import openScroll from './assets/open-scroll.png';
+import whiteTigerRidge from './assets/white-tiger-ridge.png';
 import { createInitialState, resetState } from './state.js';
 import { mountScrolls, renderScrolls } from './scrolls.js';
 import { startDrag, updateDrag, finishDrag } from './interaction.js';
 
+const DESIGN_WIDTH = 1671;
+const DESIGN_HEIGHT = 941;
+const CENTER_Y = 470.5;
+const OPEN_TOP = 62;
+const OPEN_BOTTOM = 879;
+const TRAVEL = Math.min(CENTER_Y - OPEN_TOP, OPEN_BOTTOM - CENTER_Y);
+const ENTRANCE_DURATION = 5000;
+const HOLD_AFTER_OPEN = 1000;
+const MORPH_DURATION = 700;
+const MOVE_DURATION = 1600;
+const HOLD_AT_TARGET = 1000;
+
 const state = createInitialState();
 const game = document.querySelector('#game');
-const scrollNodes = mountScrolls(game);
+const scrollNodes = mountScrolls(game, scrollSheet);
 const stage = scrollNodes.stage;
 let entranceComplete = false;
 
@@ -19,80 +33,155 @@ function wait(milliseconds) {
   return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
 }
 
-function makeSheetLayer(className, stageRect) {
+function nextFrame() {
+  return new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
+function preload(url) {
+  const image = new Image();
+  image.src = url;
+  return image.decode();
+}
+
+function makeFullStageImage(className, imageUrl) {
   const layer = document.createElement('div');
   layer.className = className;
-  layer.style.backgroundImage = `url("${scrollSheet}")`;
-  layer.style.backgroundSize = `${stageRect.width}px ${stageRect.height}px`;
-  layer.style.backgroundPosition = `${-stageRect.width * 0.2618}px 0px`;
+  layer.style.backgroundImage = `url("${imageUrl}")`;
   return layer;
 }
 
-function makeRoller(className, imageOffset) {
+function makeRoller(className) {
   const roller = document.createElement('div');
   roller.className = `opening-roller ${className}`;
   const image = document.createElement('img');
-  image.src = rollerSheet;
+  image.src = closedRollers;
   image.alt = '';
   image.draggable = false;
-  image.style.transform = `translateY(-${imageOffset}%)`;
   roller.append(image);
   return roller;
 }
 
-async function playEntrance() {
-  const stageRect = stage.getBoundingClientRect();
+function makeOpening(artwork) {
   const opening = document.createElement('div');
-  opening.className = 'opening-scroll';
+  opening.className = 'opening-sequence';
 
-  const nativeLayer = makeSheetLayer('opening-native', stageRect);
-  const nativePaper = document.createElement('div');
-  nativePaper.className = 'paper';
-  nativeLayer.append(nativePaper);
+  const fullScroll = makeFullStageImage('opening-fullscroll', openScroll);
+  const artWindow = document.createElement('div');
+  artWindow.className = 'opening-art-window';
+  const heartHost = document.createElement('div');
+  heartHost.className = 'opening-heart-host';
+  heartHost.append(artwork);
+  artWindow.append(heartHost);
 
-  const revealLayer = makeSheetLayer('opening-reveal', stageRect);
-  const revealPaper = document.createElement('div');
-  revealPaper.className = 'paper';
-  revealLayer.append(revealPaper);
+  const panelGroup = document.createElement('div');
+  panelGroup.className = 'opening-panel-group';
+  const panelBackground = makeFullStageImage('opening-panel-background', scrollSheet);
+  const panelArtWindow = document.createElement('div');
+  panelArtWindow.className = 'opening-panel-art-window';
+  const panelHeartHost = document.createElement('div');
+  panelHeartHost.className = 'opening-panel-heart-host';
+  panelArtWindow.append(panelHeartHost);
+  panelGroup.append(panelBackground, panelArtWindow);
 
-  const artwork = document.querySelector('.artwork[data-layer-id="white-tiger-ridge"]');
-  revealPaper.append(artwork);
-  opening.append(nativeLayer, revealLayer);
-  opening.append(makeRoller('opening-roller-top', 43.28));
-  opening.append(makeRoller('opening-roller-bottom', 50.18));
-  stage.classList.add('is-intro');
-  stage.append(opening);
+  opening.append(
+    fullScroll,
+    artWindow,
+    panelGroup,
+    makeRoller('opening-roller-top'),
+    makeRoller('opening-roller-bottom'),
+  );
 
-  const revealFinished = new Promise((resolve) => {
-    const onAnimationEnd = (event) => {
-      if (event.target !== revealLayer || event.animationName !== 'scroll-reveal') return;
-      revealLayer.removeEventListener('animationend', onAnimationEnd);
+  return { opening, fullScroll, artWindow, panelGroup, panelBackground, heartHost, panelHeartHost };
+}
+
+function setRevealProgress(opening, progress, stageHeight) {
+  const height = stageHeight || DESIGN_HEIGHT;
+  const travel = TRAVEL * progress;
+  const top = CENTER_Y - travel;
+  const bottom = CENTER_Y + travel;
+  const clipPath = `inset(${(top / DESIGN_HEIGHT) * 100}% 0 ${
+    ((DESIGN_HEIGHT - bottom) / DESIGN_HEIGHT) * 100
+  }% 0)`;
+
+  opening.fullScroll.style.clipPath = clipPath;
+  opening.artWindow.style.clipPath = clipPath;
+  opening.opening.querySelector('.opening-roller-top').style.transform =
+    `translate3d(0, ${(-travel / DESIGN_HEIGHT) * height}px, 0)`;
+  opening.opening.querySelector('.opening-roller-bottom').style.transform =
+    `translate3d(0, ${(travel / DESIGN_HEIGHT) * height}px, 0)`;
+}
+
+function playReveal(opening) {
+  return new Promise((resolve) => {
+    const startedAt = performance.now();
+    const frame = (now) => {
+      const progress = Math.min(1, (now - startedAt) / ENTRANCE_DURATION);
+      setRevealProgress(opening, progress, stage.getBoundingClientRect().height);
+      if (progress < 1) requestAnimationFrame(frame);
+      else resolve();
+    };
+    requestAnimationFrame(frame);
+  });
+}
+
+function waitForTransition(element, property, duration) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      element.removeEventListener('transitionend', onEnd);
+      window.clearTimeout(fallback);
       resolve();
     };
-    revealLayer.addEventListener('animationend', onAnimationEnd);
+    const onEnd = (event) => {
+      if (event.target === element && event.propertyName === property) finish();
+    };
+    const fallback = window.setTimeout(finish, duration + 100);
+    element.addEventListener('transitionend', onEnd);
   });
-  await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-  opening.classList.add('is-playing');
-  await revealFinished;
+}
 
-  // Keep the painting at its natural size; only the reveal window has moved.
-  nativePaper.append(artwork);
-  opening.classList.add('is-settling');
-  await wait(1000);
+async function playEntrance() {
+  const artwork = document.querySelector('.artwork[data-layer-id="white-tiger-ridge"]');
+  await Promise.all([preload(scrollSheet), preload(closedRollers), preload(openScroll), preload(whiteTigerRidge)]);
 
-  opening.classList.add('is-moving');
-  await wait(1600);
-  await wait(1000);
+  const opening = makeOpening(artwork);
+  setRevealProgress(opening, 0, stage.getBoundingClientRect().height);
+  stage.append(opening.opening);
+  stage.classList.add('is-ready');
+  await nextFrame();
+  await nextFrame();
 
+  await playReveal(opening);
+  await wait(HOLD_AFTER_OPEN);
+
+  // Move the same artwork node between identical on-screen paper rectangles.
+  // The background artwork crossfades below it; the painting itself never flashes or rescales.
+  opening.panelHeartHost.append(artwork);
+  opening.opening.classList.add('is-morphing');
+  await waitForTransition(opening.panelBackground, 'opacity', MORPH_DURATION);
+
+  opening.opening.classList.add('is-moving');
+  await waitForTransition(opening.panelGroup, 'transform', MOVE_DURATION);
+  await wait(HOLD_AT_TARGET);
+
+  // The panel crop now exactly overlays the matching crop in the final sheet.
+  // Swap layers in one task, so the browser never paints an intermediate frame.
   scrollNodes[1].querySelector('.paper').append(artwork);
   stage.classList.add('is-arrived');
-  opening.remove();
-  stage.classList.remove('is-intro');
-  stage.classList.add('is-uncovering');
-  await wait(800);
+  opening.opening.remove();
 
-  stage.classList.remove('is-arrived', 'is-uncovering');
+  await wait(1000);
+  for (const slot of [0, 2, 3]) {
+    const cover = scrollNodes.covers.get(slot);
+    cover.classList.add('is-revealed');
+    await wait(650);
+  }
+
   entranceComplete = true;
+  stage.classList.add('is-interactive');
+  game.classList.add('is-interactive');
   render();
 }
 
@@ -123,4 +212,12 @@ document.querySelector('#reset').addEventListener('click', () => {
 });
 
 render();
-playEntrance();
+playEntrance().catch((error) => {
+  console.error('卷轴开场资源加载失败：', error);
+  stage.classList.add('is-ready', 'is-arrived');
+  stage.classList.remove('is-intro');
+  entranceComplete = true;
+  stage.classList.add('is-interactive');
+  game.classList.add('is-interactive');
+  render();
+});
