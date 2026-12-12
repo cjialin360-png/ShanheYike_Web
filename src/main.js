@@ -282,6 +282,7 @@ async function playEntrance() {
 
 game.addEventListener('pointerdown', (event) => {
   if (!entranceComplete) return;
+  if (event.target.closest('.forest-zoom-button')) return;
   const surface = event.target.closest('.artwork');
   if (!surface) return;
   state.selectedId = surface.dataset.layerId;

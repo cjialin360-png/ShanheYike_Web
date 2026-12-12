@@ -34,6 +34,7 @@ function makeStage() {
 
   const shafts = document.createElement('div');
   shafts.className = 'opening-shafts';
+  shafts.style.opacity = '0';
   for (const side of ['left', 'right']) {
     const shaft = document.createElement('div');
     shaft.className = `opening-shaft opening-shaft-${side}`;
