@@ -307,16 +307,8 @@ body {
 
 .artwork.is-selected {
   z-index: 5;
-}
-
-.artwork.is-selected::after {
-  position: absolute;
-  z-index: 10;
-  inset: 2px;
-  box-sizing: border-box;
-  border: 2px solid #76551f;
-  content: '';
-  pointer-events: none;
+  outline: 2px solid #8c6f36;
+  outline-offset: 1px;
 }
 
 .artwork.is-dragging {
