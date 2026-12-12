@@ -3,6 +3,9 @@ import scrollSheet from './assets/four-scrolls.png';
 import closedRollers from './assets/closed-rollers.png';
 import openScroll from './assets/open-scroll.png';
 import whiteTigerRidge from './assets/white-tiger-ridge.png';
+import forestFrame from './assets/white-tiger-forest-frame.png';
+import zoomControl from './assets/zoom-control.png';
+import forestTransition from './assets/forest-transition.webm';
 import { createInitialState, resetState } from './state.js';
 import { mountScrolls, renderScrolls } from './scrolls.js';
 import { mountMap } from './map.js';
@@ -70,6 +73,56 @@ mountOpening(game, { onComplete: () => mapView.show() });
 
 function render() {
   renderScrolls(scrollNodes, state);
+}
+
+function mountForestZoom() {
+  const paper = scrollNodes[1].querySelector('.paper');
+  const artwork = paper.querySelector('.artwork[data-layer-id="white-tiger-ridge"]');
+  if (!artwork) return;
+
+  const composition = document.createElement('div');
+  composition.className = 'forest-composition';
+  composition.setAttribute('aria-hidden', 'true');
+  const frame = document.createElement('img');
+  frame.className = 'forest-frame';
+  frame.src = forestFrame;
+  frame.alt = '';
+  const video = document.createElement('video');
+  video.className = 'forest-transition';
+  video.src = forestTransition;
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  composition.append(frame, video);
+  paper.append(composition);
+
+  const button = document.createElement('button');
+  button.className = 'forest-zoom-button';
+  button.type = 'button';
+  button.setAttribute('aria-label', '缩小白虎岭画面，进入丛林');
+  const iconWindow = document.createElement('span');
+  iconWindow.className = 'forest-zoom-icon-window';
+  const icon = document.createElement('img');
+  icon.src = zoomControl;
+  icon.alt = '';
+  iconWindow.append(icon);
+  button.append(iconWindow);
+  paper.append(button);
+
+  button.addEventListener('click', async () => {
+    button.remove();
+    paper.classList.add('is-forest-zooming');
+    composition.classList.add('is-entering');
+    await wait(900);
+    composition.classList.add('is-playing');
+    try {
+      await video.play();
+    } catch (error) {
+      console.error('丛林过渡动画播放失败：', error);
+      composition.classList.add('is-frozen');
+    }
+    video.addEventListener('ended', () => composition.classList.add('is-frozen'), { once: true });
+  }, { once: true });
 }
 
 function wait(milliseconds) {
@@ -225,6 +278,7 @@ async function playEntrance() {
   stage.classList.add('is-interactive');
   game.classList.add('is-interactive');
   render();
+  mountForestZoom();
 }
 
 game.addEventListener('pointerdown', (event) => {
