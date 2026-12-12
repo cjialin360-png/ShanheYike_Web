@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import boundScroll from './assets/bound-scroll-3d.glb';
+import boundScrollImage from './assets/bound-double-scroll.png';
 import journeyMap from './assets/journey-map.png';
 
 const DROP_DURATION = 1300;
@@ -18,44 +19,6 @@ function easeOutCubic(value) {
   return 1 - Math.pow(1 - value, 3);
 }
 
-function splitGeometryAtCenterX(sourceGeometry) {
-  const flat = sourceGeometry.index ? sourceGeometry.toNonIndexed() : sourceGeometry.clone();
-  const attributes = Object.entries(flat.attributes);
-  const sides = [new Map(), new Map()];
-  const position = flat.getAttribute('position');
-  const vertexCount = position.count;
-
-  for (let first = 0; first < vertexCount; first += 3) {
-    const centerX = (position.getX(first) + position.getX(first + 1) + position.getX(first + 2)) / 3;
-    const side = centerX < 0 ? 0 : 1;
-    for (const [name, attribute] of attributes) {
-      let output = sides[side].get(name);
-      if (!output) {
-        output = [];
-        sides[side].set(name, output);
-      }
-      for (let vertex = first; vertex < first + 3; vertex += 1) {
-        for (let component = 0; component < attribute.itemSize; component += 1) {
-          output.push(attribute.array[vertex * attribute.itemSize + component]);
-        }
-      }
-    }
-  }
-
-  const geometries = sides.map((sideAttributes) => {
-    const geometry = new THREE.BufferGeometry();
-    for (const [name, values] of sideAttributes) {
-      const source = flat.attributes[name];
-      geometry.setAttribute(name, new THREE.BufferAttribute(new Float32Array(values), source.itemSize));
-    }
-    geometry.computeBoundingBox();
-    geometry.computeBoundingSphere();
-    return geometry;
-  });
-  flat.dispose();
-  return geometries;
-}
-
 function makeStage() {
   const stage = document.createElement('section');
   stage.className = 'opening-intro';
@@ -69,22 +32,38 @@ function makeStage() {
   mapImage.draggable = false;
   mapReveal.append(mapImage);
 
+  const shafts = document.createElement('div');
+  shafts.className = 'opening-shafts';
+  for (const side of ['left', 'right']) {
+    const shaft = document.createElement('div');
+    shaft.className = `opening-shaft opening-shaft-${side}`;
+    const image = document.createElement('img');
+    image.src = boundScrollImage;
+    image.alt = '';
+    image.draggable = false;
+    shaft.append(image);
+    shafts.append(shaft);
+  }
+
   const canvas = document.createElement('canvas');
   canvas.className = 'opening-3d-canvas';
   canvas.setAttribute('aria-label', '可拖动旋转的3D合并卷轴');
-  stage.append(mapReveal, canvas);
-  return { stage, mapReveal, canvas };
+  stage.append(mapReveal, shafts, canvas);
+  return { stage, mapReveal, shafts, canvas };
 }
 
-function setMapProgress(mapReveal, progress) {
+function setMapProgress(stage, mapReveal, progress) {
   const edge = 50 - MAP_REVEAL_EDGE * progress * 100;
   mapReveal.style.clipPath = `inset(0 ${edge}% 0 ${edge}%)`;
+  const travel = stage.getBoundingClientRect().width * 0.3475 * progress;
+  stage.querySelector('.opening-shaft-left').style.transform = `translate3d(${-travel}px, 0, 0)`;
+  stage.querySelector('.opening-shaft-right').style.transform = `translate3d(${travel}px, 0, 0)`;
 }
 
 export function mountOpening(game, { onComplete }) {
-  const { stage, mapReveal, canvas } = makeStage();
+  const { stage, mapReveal, shafts, canvas } = makeStage();
   game.append(stage);
-  setMapProgress(mapReveal, 0);
+  setMapProgress(stage, mapReveal, 0);
 
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
@@ -101,13 +80,10 @@ export function mountOpening(game, { onComplete }) {
   scene.add(hemi, keyLight, fillLight);
 
   const modelRoot = new THREE.Group();
-  const openingRolls = new THREE.Group();
-  scene.add(modelRoot, openingRolls);
+  scene.add(modelRoot);
 
   let phase = 'loading';
   let modelMesh = null;
-  let leftRoll = null;
-  let rightRoll = null;
   let modelHeight = 1;
   let cameraDistance = 3;
   let pointerId = null;
@@ -167,19 +143,10 @@ export function mountOpening(game, { onComplete }) {
       modelMesh.frustumCulled = false;
       modelRoot.add(modelMesh);
 
-      const [leftGeometry, rightGeometry] = splitGeometryAtCenterX(geometry);
-      const createRoll = (rollGeometry) => {
-        const roll = new THREE.Mesh(rollGeometry, material);
-        roll.frustumCulled = false;
-        openingRolls.add(roll);
-        return roll;
-      };
-      leftRoll = createRoll(leftGeometry);
-      rightRoll = createRoll(rightGeometry);
     });
 
     if (!modelMesh) throw new Error('3D卷轴模型没有可显示的网格');
-    openingRolls.visible = false;
+    shafts.style.opacity = '0';
     modelRoot.position.y = modelHeight * 1.7;
     modelRoot.rotation.set(0.08, -0.08, THREE.MathUtils.degToRad(15));
     phase = 'falling';
@@ -267,8 +234,6 @@ export function mountOpening(game, { onComplete }) {
     });
     modelRoot.rotation.set(0, 0, 0);
 
-    // The Hunyuan GLB is one joined mesh. Split its two scroll bodies into
-    // moving 3D halves at release so the map reveal remains a single scene.
     phase = 'untying';
     stage.classList.add('is-untying');
     await tween(UNTIE_DURATION, (progress) => {
@@ -276,18 +241,9 @@ export function mountOpening(game, { onComplete }) {
       modelRoot.rotation.z = Math.sin(progress * Math.PI) * 0.035;
     });
     modelRoot.visible = false;
-    openingRolls.visible = true;
+    shafts.style.opacity = '1';
     phase = 'unrolling';
     stage.classList.add('is-unrolling');
-
-    const leftBounds = new THREE.Box3().setFromObject(leftRoll);
-    const rightBounds = new THREE.Box3().setFromObject(rightRoll);
-    const viewHeight = 2 * cameraDistance * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const viewWidth = viewHeight * camera.aspect;
-    const leftStart = leftRoll.position.x;
-    const rightStart = rightRoll.position.x;
-    const leftTarget = -viewWidth * 0.364 - leftBounds.getCenter(new THREE.Vector3()).x;
-    const rightTarget = viewWidth * 0.364 - rightBounds.getCenter(new THREE.Vector3()).x;
 
     await new Promise((resolve) => {
       const startedAt = performance.now();
@@ -296,9 +252,7 @@ export function mountOpening(game, { onComplete }) {
         const progress = raw < 0.5
           ? 4 * raw * raw * raw
           : 1 - Math.pow(-2 * raw + 2, 3) / 2;
-        setMapProgress(mapReveal, progress);
-        leftRoll.position.x = THREE.MathUtils.lerp(leftStart, leftTarget, progress);
-        rightRoll.position.x = THREE.MathUtils.lerp(rightStart, rightTarget, progress);
+        setMapProgress(stage, mapReveal, progress);
         if (raw < 1) requestAnimationFrame(frame);
         else resolve();
       };
