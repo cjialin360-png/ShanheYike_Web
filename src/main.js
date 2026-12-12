@@ -94,7 +94,7 @@ function mountForestZoom() {
   video.playsInline = true;
   video.preload = 'auto';
   composition.append(frame, video);
-  paper.append(composition);
+  artwork.append(composition);
 
   const button = document.createElement('button');
   button.className = 'forest-zoom-button';
@@ -107,11 +107,10 @@ function mountForestZoom() {
   icon.alt = '';
   iconWindow.append(icon);
   button.append(iconWindow);
-  paper.append(button);
+  artwork.append(button);
 
   button.addEventListener('click', async () => {
     button.remove();
-    paper.classList.add('is-forest-zooming');
     composition.classList.add('is-entering');
     await wait(900);
     composition.classList.add('is-playing');
