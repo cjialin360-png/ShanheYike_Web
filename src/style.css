@@ -311,9 +311,10 @@ body {
 
 .artwork.is-selected::after {
   position: absolute;
-  z-index: 2;
-  inset: 0;
-  border: 1.5px solid #8c6f36;
+  z-index: 10;
+  inset: 2px;
+  box-sizing: border-box;
+  border: 2px solid #76551f;
   content: '';
   pointer-events: none;
 }
