@@ -343,7 +343,8 @@ body {
 }
 
 .forest-frame,
-.forest-transition {
+.forest-transition,
+.forest-exit {
   position: absolute;
   inset: 0;
   display: block;
@@ -356,17 +357,28 @@ body {
 .forest-frame {
   z-index: 1;
   transform: scale(1.45);
-  transition: transform 900ms cubic-bezier(0.2, 0.75, 0.25, 1);
+  opacity: 1;
+  transition: transform 900ms cubic-bezier(0.2, 0.75, 0.25, 1), opacity 320ms ease;
 }
 
 .forest-transition {
   z-index: 2;
   opacity: 0;
+  transition: opacity 180ms ease;
+}
+
+.forest-exit {
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 220ms ease;
 }
 
 .forest-composition.is-entering,
 .forest-composition.is-playing,
-.forest-composition.is-frozen {
+.forest-composition.is-frozen,
+.forest-composition.is-exiting-characters,
+.forest-composition.is-characters-gone,
+.forest-composition.is-returning {
   opacity: 1;
   visibility: visible;
 }
@@ -377,8 +389,26 @@ body {
   transform: scale(1);
 }
 
+.forest-composition.is-returning .forest-frame {
+  transform: scale(1.45);
+  opacity: 0;
+  transition: transform 900ms cubic-bezier(0.2, 0.75, 0.25, 1), opacity 360ms ease 500ms;
+}
+
 .forest-composition.is-playing .forest-transition,
 .forest-composition.is-frozen .forest-transition {
+  opacity: 1;
+}
+
+.forest-composition.is-exiting-characters .forest-transition,
+.forest-composition.is-characters-gone .forest-transition,
+.forest-composition.is-returning .forest-transition,
+.forest-composition.is-characters-gone .forest-exit,
+.forest-composition.is-returning .forest-exit {
+  opacity: 0;
+}
+
+.forest-exit.is-visible {
   opacity: 1;
 }
 
@@ -415,6 +445,11 @@ body {
   inset: 0;
   overflow: visible;
   pointer-events: none;
+  transition: opacity 280ms ease;
+}
+
+.tang-dialogue.is-leaving {
+  opacity: 0;
 }
 
 .tang-dialogue-bubble,
@@ -449,6 +484,39 @@ body {
 .tang-dialogue-peach.is-visible {
   opacity: 1;
   transform: translateY(0) scale(1);
+}
+
+.forest-interaction-trigger {
+  position: absolute;
+  z-index: 18;
+  top: 50%;
+  left: 50%;
+  display: block;
+  width: 24%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.88);
+  transition: opacity 260ms ease, transform 320ms ease;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.forest-interaction-trigger.is-visible {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.forest-interaction-glow {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .scroll-reveal-cover {

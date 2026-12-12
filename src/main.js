@@ -8,6 +8,8 @@ import zoomControl from './assets/zoom-control.png';
 import forestTransition from './assets/forest-transition.webm';
 import tangSpeechBubble from './assets/tang-speech-bubble.png';
 import tangPeach from './assets/tang-peach.png';
+import forestExit from './assets/forest-exit.webm';
+import interactionGlow from './assets/interaction-glow.webm';
 import { createInitialState, resetState } from './state.js';
 import { mountScrolls, renderScrolls } from './scrolls.js';
 import { mountMap } from './map.js';
@@ -95,7 +97,14 @@ function mountForestZoom() {
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
-  composition.append(frame, video);
+  const exitVideo = document.createElement('video');
+  exitVideo.className = 'forest-exit';
+  exitVideo.src = forestExit;
+  exitVideo.muted = true;
+  exitVideo.playsInline = true;
+  exitVideo.preload = 'auto';
+  exitVideo.setAttribute('aria-hidden', 'true');
+  composition.append(frame, video, exitVideo);
   artwork.append(composition);
 
   const button = document.createElement('button');
@@ -118,7 +127,10 @@ function mountForestZoom() {
     composition.classList.add('is-playing');
     video.addEventListener('ended', () => {
       composition.classList.add('is-frozen');
-      showTangPeachDialogue(artwork);
+      playForestExit(artwork, composition, video, exitVideo).catch((error) => {
+        console.error('人物离场动画失败：', error);
+        mountForestReturnHint(artwork, composition, video, exitVideo);
+      });
     }, { once: true });
     try {
       await video.play();
@@ -154,6 +166,80 @@ async function showTangPeachDialogue(artwork) {
   bubble.classList.add('is-visible');
   await wait(300);
   peach.classList.add('is-visible');
+  return dialogue;
+}
+
+async function playForestExit(artwork, composition, video, exitVideo) {
+  const dialogue = await showTangPeachDialogue(artwork);
+  await wait(900);
+  dialogue.classList.add('is-leaving');
+  await wait(280);
+
+  await waitForVideoFrame(exitVideo);
+  composition.classList.add('is-exiting-characters');
+  exitVideo.classList.add('is-visible');
+  exitVideo.currentTime = 0;
+
+  const exitComplete = new Promise((resolve) => {
+    exitVideo.addEventListener('ended', resolve, { once: true });
+  });
+  try {
+    await exitVideo.play();
+    await exitComplete;
+  } catch (error) {
+    console.error('人物离场视频无法播放：', error);
+  }
+
+  video.pause();
+  exitVideo.pause();
+  composition.classList.add('is-characters-gone');
+  mountForestReturnHint(artwork, composition, video, exitVideo);
+}
+
+function mountForestReturnHint(artwork, composition, video, exitVideo) {
+  const button = document.createElement('button');
+  button.className = 'forest-interaction-trigger';
+  button.type = 'button';
+  button.setAttribute('aria-label', '点击白虎岭收起丛林画面');
+
+  const glow = document.createElement('video');
+  glow.className = 'forest-interaction-glow';
+  glow.src = interactionGlow;
+  glow.muted = true;
+  glow.loop = true;
+  glow.playsInline = true;
+  glow.preload = 'auto';
+  glow.setAttribute('aria-hidden', 'true');
+  button.append(glow);
+  artwork.append(button);
+
+  nextFrame().then(() => button.classList.add('is-visible'));
+  glow.play().catch((error) => console.warn('光圈提示动画无法自动播放：', error));
+
+  button.addEventListener('click', async () => {
+    button.remove();
+    composition.classList.add('is-returning');
+    await wait(950);
+    video.pause();
+    exitVideo.pause();
+    composition.classList.remove(
+      'is-entering', 'is-playing', 'is-frozen', 'is-exiting-characters',
+      'is-characters-gone', 'is-returning',
+    );
+  }, { once: true });
+}
+
+function waitForVideoFrame(video) {
+  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return Promise.resolve();
+  return new Promise((resolve) => {
+    const finish = () => {
+      video.removeEventListener('loadeddata', finish);
+      video.removeEventListener('error', finish);
+      resolve();
+    };
+    video.addEventListener('loadeddata', finish, { once: true });
+    video.addEventListener('error', finish, { once: true });
+  });
 }
 
 function wait(milliseconds) {
@@ -314,7 +400,7 @@ async function playEntrance() {
 
 game.addEventListener('pointerdown', (event) => {
   if (!entranceComplete) return;
-  if (event.target.closest('.forest-zoom-button')) return;
+  if (event.target.closest('.forest-zoom-button, .forest-interaction-trigger')) return;
   const surface = event.target.closest('.artwork');
   if (!surface) return;
   state.selectedId = surface.dataset.layerId;
