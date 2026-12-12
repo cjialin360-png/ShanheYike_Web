@@ -6,6 +6,8 @@ import whiteTigerRidge from './assets/white-tiger-ridge.png';
 import forestFrame from './assets/white-tiger-forest-frame.png';
 import zoomControl from './assets/zoom-control.png';
 import forestTransition from './assets/forest-transition.webm';
+import tangSpeechBubble from './assets/tang-speech-bubble.png';
+import tangPeach from './assets/tang-peach.png';
 import { createInitialState, resetState } from './state.js';
 import { mountScrolls, renderScrolls } from './scrolls.js';
 import { mountMap } from './map.js';
@@ -114,14 +116,44 @@ function mountForestZoom() {
     composition.classList.add('is-entering');
     await wait(900);
     composition.classList.add('is-playing');
+    video.addEventListener('ended', () => {
+      composition.classList.add('is-frozen');
+      showTangPeachDialogue(artwork);
+    }, { once: true });
     try {
       await video.play();
     } catch (error) {
       console.error('丛林过渡动画播放失败：', error);
       composition.classList.add('is-frozen');
     }
-    video.addEventListener('ended', () => composition.classList.add('is-frozen'), { once: true });
   }, { once: true });
+}
+
+async function showTangPeachDialogue(artwork) {
+  const dialogue = document.createElement('div');
+  dialogue.className = 'tang-dialogue';
+  dialogue.setAttribute('aria-hidden', 'true');
+
+  const bubble = document.createElement('img');
+  bubble.className = 'tang-dialogue-bubble';
+  bubble.src = tangSpeechBubble;
+  bubble.alt = '';
+  bubble.draggable = false;
+
+  const peach = document.createElement('img');
+  peach.className = 'tang-dialogue-peach';
+  peach.src = tangPeach;
+  peach.alt = '';
+  peach.draggable = false;
+
+  dialogue.append(bubble, peach);
+  artwork.append(dialogue);
+
+  await nextFrame();
+  await nextFrame();
+  bubble.classList.add('is-visible');
+  await wait(300);
+  peach.classList.add('is-visible');
 }
 
 function wait(milliseconds) {

@@ -409,6 +409,48 @@ body {
   pointer-events: none;
 }
 
+.tang-dialogue {
+  position: absolute;
+  z-index: 14;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tang-dialogue-bubble,
+.tang-dialogue-peach {
+  position: absolute;
+  display: block;
+  height: auto;
+  max-width: none;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  will-change: opacity, transform;
+}
+
+.tang-dialogue-bubble {
+  top: 29.5%;
+  left: 49%;
+  width: 35%;
+  transform: translateY(5px) scale(0.97);
+  transition: opacity 260ms ease, transform 260ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.tang-dialogue-peach {
+  top: 34%;
+  left: 58.6%;
+  width: 16.5%;
+  transform: scale(0.9);
+  transition: opacity 360ms ease, transform 420ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.tang-dialogue-bubble.is-visible,
+.tang-dialogue-peach.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
 .scroll-reveal-cover {
   position: absolute;
   z-index: 4;
