@@ -15,11 +15,11 @@ const CENTER_Y = 470.5;
 const OPEN_TOP = 62;
 const OPEN_BOTTOM = 879;
 const TRAVEL = Math.min(CENTER_Y - OPEN_TOP, OPEN_BOTTOM - CENTER_Y);
-const ENTRANCE_DURATION = 5000;
-const HOLD_AFTER_OPEN = 1000;
-const MORPH_DURATION = 700;
-const MOVE_DURATION = 1600;
-const HOLD_AT_TARGET = 1000;
+const ENTRANCE_DURATION = 3500;
+const HOLD_AFTER_OPEN = 600;
+const MORPH_DURATION = 500;
+const MOVE_DURATION = 1100;
+const HOLD_AT_TARGET = 500;
 
 const state = createInitialState();
 const game = document.querySelector('#game');
@@ -214,11 +214,11 @@ async function playEntrance() {
   stage.classList.add('is-arrived');
   opening.opening.remove();
 
-  await wait(1000);
+  await wait(500);
   for (const slot of [0, 2, 3]) {
     const cover = scrollNodes.covers.get(slot);
     cover.classList.add('is-revealed');
-    await wait(650);
+    await wait(400);
   }
 
   entranceComplete = true;
