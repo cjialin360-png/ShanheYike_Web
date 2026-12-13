@@ -794,17 +794,32 @@ body {
 #return-map {
   position: fixed;
   z-index: 5;
-  top: 16px;
-  right: 16px;
-  padding: 8px 12px;
+  left: 16px;
+  bottom: 16px;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  padding: 0;
   border: 1px solid #ded8cb;
-  border-radius: 5px;
+  border-radius: 50%;
   color: #514832;
   background: #fff;
-  font: 14px system-ui;
   cursor: pointer;
   opacity: 0;
   visibility: hidden;
+}
+
+#return-map svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
 
 #game.is-interactive.is-scroll-active ~ #return-map {
