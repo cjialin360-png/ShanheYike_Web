@@ -9,6 +9,10 @@ import forestTransition from './assets/forest-transition.webm';
 import tangSpeechBubble from './assets/tang-speech-bubble.png';
 import tangPeach from './assets/tang-peach.png';
 import forestExit from './assets/forest-exit.webm';
+import whiteBoneAppearance from './assets/white-bone-appearance.mp4';
+import whiteBoneUp from './assets/white-bone-up.png';
+import whiteBoneDown from './assets/white-bone-down.png';
+import whiteBoneThought from './assets/white-bone-thought.png';
 import { createInitialState, resetState } from './state.js';
 import { mountScrolls, renderScrolls } from './scrolls.js';
 import { mountMap } from './map.js';
@@ -86,6 +90,7 @@ function mountForestZoom() {
   const artwork = paper.querySelector('.artwork[data-layer-id="white-tiger-ridge"]');
   if (!artwork || artwork.querySelector('.forest-composition')) return;
   const runToken = ++forestRunToken;
+  const boneFlow = { transferred: false, busy: false };
 
   const composition = document.createElement('div');
   composition.className = 'forest-composition';
@@ -177,6 +182,8 @@ function mountForestZoom() {
         return;
       }
       targetArtwork.append(dragLayer);
+      boneFlow.transferred = true;
+      showWhiteBoneUpControl(artwork, boneFlow, runToken);
     };
     forestDragCancel = abortDrag;
     window.addEventListener('pointermove', move);
@@ -220,6 +227,150 @@ function mountForestZoom() {
       composition.classList.add('is-frozen');
     }
   }, { once: true });
+}
+
+function showWhiteBoneUpControl(artwork, boneFlow, runToken) {
+  if (artwork.querySelector('.bone-up-control')) return;
+  const control = makeBoneControl('bone-up-control', whiteBoneUp, '向上切换到白骨精场景');
+  artwork.append(control);
+  control.addEventListener('click', () => {
+    if (boneFlow.busy || !artwork.isConnected) return;
+    control.remove();
+    boneFlow.busy = true;
+    playWhiteBoneScene(artwork, () => {
+      boneFlow.busy = false;
+      if (artwork.isConnected && boneFlow.transferred) showWhiteBoneUpControl(artwork, boneFlow, runToken);
+    }, runToken).catch((error) => {
+      console.error('白骨精场景播放失败：', error);
+      boneFlow.busy = false;
+      if (artwork.isConnected && boneFlow.transferred && runToken === forestRunToken) {
+        showWhiteBoneUpControl(artwork, boneFlow, runToken);
+      }
+    });
+  }, { once: true });
+}
+
+function makeBoneControl(className, imageUrl, label) {
+  const control = document.createElement('button');
+  control.className = `bone-control ${className}`;
+  control.type = 'button';
+  control.setAttribute('aria-label', label);
+  const image = document.createElement('img');
+  image.src = imageUrl;
+  image.alt = '';
+  image.draggable = false;
+  control.append(image);
+  control.addEventListener('pointerdown', (event) => {
+    event.stopPropagation();
+  });
+  return control;
+}
+
+async function playWhiteBoneScene(artwork, onReturn, runToken) {
+  const scene = document.createElement('div');
+  scene.className = 'bone-scene';
+  const video = document.createElement('video');
+  video.className = 'bone-appearance-video';
+  video.src = whiteBoneAppearance;
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = 'auto';
+  video.setAttribute('aria-label', '白骨精出现动画');
+
+  const thought = document.createElement('div');
+  thought.className = 'bone-thought';
+  thought.setAttribute('aria-hidden', 'true');
+  const cloud = document.createElement('img');
+  cloud.className = 'bone-thought-cloud';
+  cloud.src = whiteBoneThought;
+  cloud.alt = '';
+  const meatCover = document.createElement('span');
+  meatCover.className = 'bone-thought-meat-cover';
+  const meatMask = document.createElement('span');
+  meatMask.className = 'bone-thought-meat-mask';
+  const meat = document.createElement('img');
+  meat.src = whiteBoneThought;
+  meat.alt = '';
+  meat.draggable = false;
+  meatMask.append(meat);
+  thought.append(cloud, meatCover, meatMask);
+  scene.append(video, thought);
+  artwork.append(scene);
+
+  await waitForVideoFrame(video);
+  if (runToken !== forestRunToken || !scene.isConnected) return;
+  video.currentTime = 0;
+  await waitForSeek(video);
+
+  artwork.classList.add('is-bone-wiping');
+  await wait(720);
+  if (runToken !== forestRunToken || !scene.isConnected) return;
+  artwork.classList.remove('is-bone-wiping');
+  artwork.classList.add('is-bone-scene-open');
+
+  scene.classList.add('is-video-entering');
+  await nextFrame();
+  await nextFrame();
+  scene.classList.add('is-video-arriving');
+  await wait(820);
+  if (runToken !== forestRunToken || !scene.isConnected) return;
+
+  let thoughtSequence = null;
+  const startThoughtWhenSpiritAppears = () => {
+    if (thoughtSequence || video.currentTime < 2.45) return;
+    thoughtSequence = playWhiteBoneThought(thought);
+    video.removeEventListener('timeupdate', startThoughtWhenSpiritAppears);
+  };
+  video.addEventListener('timeupdate', startThoughtWhenSpiritAppears);
+  let finishVideo;
+  const videoEnded = new Promise((resolve) => {
+    finishVideo = resolve;
+    video.addEventListener('ended', resolve, { once: true });
+    video.addEventListener('error', resolve, { once: true });
+  });
+  scene.classList.add('is-playing');
+  try {
+    await video.play();
+  } catch (error) {
+    console.error('白骨精视频无法播放：', error);
+    finishVideo();
+  }
+  await videoEnded;
+  if (runToken !== forestRunToken || !scene.isConnected) return;
+  video.pause();
+  scene.classList.add('is-frozen');
+  if (!thoughtSequence) thoughtSequence = playWhiteBoneThought(thought);
+  await thoughtSequence;
+  if (runToken !== forestRunToken || !scene.isConnected) return;
+
+  const down = makeBoneControl('bone-down-control', whiteBoneDown, '向下返回白虎岭');
+  artwork.append(down);
+  down.addEventListener('click', async () => {
+    down.remove();
+    artwork.classList.add('is-bone-returning');
+    scene.classList.add('is-returning');
+    await wait(760);
+    video.pause();
+    scene.remove();
+    artwork.classList.remove('is-bone-scene-open', 'is-bone-returning');
+    onReturn();
+  }, { once: true });
+}
+
+async function playWhiteBoneThought(thought) {
+  await nextFrame();
+  thought.classList.add('is-cloud-visible');
+  await wait(450);
+  thought.classList.add('is-meat-visible');
+  await wait(2850);
+  thought.classList.add('is-thought-leaving');
+  await wait(700);
+  thought.remove();
+}
+
+function waitForSeek(video) {
+  if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) return Promise.resolve();
+  return new Promise((resolve) => video.addEventListener('seeked', resolve, { once: true }));
 }
 
 async function showTangPeachDialogue(artwork) {
@@ -288,7 +439,8 @@ function resetForestZoom() {
   if (!artwork) return;
 
   stage.querySelectorAll('.forest-floating-layer').forEach((layer) => layer.remove());
-  artwork.querySelectorAll('.forest-composition, .tang-dialogue, .forest-zoom-button')
+  artwork.classList.remove('is-bone-wiping', 'is-bone-scene-open', 'is-bone-returning');
+  artwork.querySelectorAll('.forest-composition, .tang-dialogue, .forest-zoom-button, .bone-scene, .bone-control')
     .forEach((layer) => {
       layer.querySelectorAll('video').forEach((video) => {
         video.pause();
