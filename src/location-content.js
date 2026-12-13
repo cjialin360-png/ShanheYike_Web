@@ -1,0 +1,58 @@
+// Child-friendly summaries checked against the corresponding novel chapters.
+// The supplied research documents are indexes and mark several details as unverified.
+export const LOCATION_CONTENT = {
+  'white-tiger-ridge': {
+    chapterText: '第27回《尸魔三戏唐三藏，圣僧恨逐美猴王》',
+    environmentText: '资料把这里列作山野空间；更细的空间层级尚待核对。',
+    charactersText: '白骨精；唐僧、孙悟空、猪八戒、沙僧。',
+    storyText: '白骨精先后变成女子、老妇和老翁，想接近唐僧。孙悟空认出她是妖怪，连续出手保护师父；唐僧却因此误会悟空，师徒之间起了争执。',
+    excerptText: '原文摘录待按项目指定底本核对后添加。',
+    sourceText: '故事依据：《西游记》第27回。空间细节仍待核。',
+    sourceUrl: 'https://zh.wikisource.org/wiki/西遊記/第027回',
+  },
+  'pingding-shan': {
+    chapterText: '第32—35回',
+    environmentText: '空间资料记载了平顶山、莲花洞，也列出压龙山、压龙洞；各地点关系仍需按原文复核。',
+    charactersText: '金角大王、银角大王；九尾狐狸、狐阿七等角色见资料名录，身份和关联按原著章节核对。',
+    storyText: '师徒来到平顶山，得知莲花洞里有妖怪。金角大王和银角大王用法宝设下难关，孙悟空想办法应对，努力救回被捉走的同伴。',
+    excerptText: '原文摘录待按项目指定底本核对后添加。',
+    sourceText: '故事依据：《西游记》第32—35回。角色关系部分待核。',
+    sourceUrl: 'https://zh.wikisource.org/wiki/西遊記/第032回',
+  },
+  'chechi-guo': {
+    chapterText: '第44—46回',
+    environmentText: '空间资料列有车迟国王城、三清观和王宫。',
+    charactersText: '虎力大仙、鹿力大仙、羊力大仙；唐僧师徒。',
+    storyText: '车迟国的三位大仙受到国王信任，和尚们却受到压迫。孙悟空和师弟们与大仙比试，揭穿他们的伎俩，帮助受困的和尚。',
+    excerptText: '原文摘录待按项目指定底本核对后添加。',
+    sourceText: '故事依据：《西游记》第44—46回。',
+    sourceUrl: 'https://zh.wikisource.org/wiki/西遊記/第045回',
+  },
+  'tongtian-he': {
+    chapterText: '第47—49回；第99回另有老鼋送经情节',
+    environmentText: '空间资料记录通天河、河底水府和陈家庄；具体空间关系仍待核对。',
+    charactersText: '灵感大王、老鼋；斑衣鳜婆、大肚虾婆等角色按资料名录列出，尚待逐项核验。',
+    storyText: '通天河边的陈家庄年年要给灵感大王送童男童女。孙悟空和猪八戒得知后设法救人；后来妖怪又让河水结冰，唐僧因此遇险。',
+    excerptText: '原文摘录待按项目指定底本核对后添加。',
+    sourceText: '故事依据：《西游记》第47—49回；补难索引另列第99回。',
+    sourceUrl: 'https://zh.wikisource.org/wiki/西遊記/第048回',
+  },
+  'huoyan-shan': {
+    chapterText: '第59—61回',
+    environmentText: '原文说火焰山火势阻路、四季炎热；空间资料还记录翠云山芭蕉洞、积雷山摩云洞等关联地点。',
+    charactersText: '铁扇公主、牛魔王；孙悟空、猪八戒、唐僧。红孩儿是相关家族线索，按原著关系说明。',
+    storyText: '火焰山挡住了取经路，孙悟空去向铁扇公主借芭蕉扇。借扇遇到阻碍后，他又与牛魔王斗智斗勇，最后和伙伴们一起设法扇灭山火。',
+    excerptText: '原文摘录待按项目指定底本核对后添加。',
+    sourceText: '故事依据：《西游记》第59—61回。',
+    sourceUrl: 'https://zh.wikisource.org/wiki/西遊記/第059回',
+  },
+  'shituo-ling': {
+    chapterText: '第74—77回',
+    environmentText: '空间资料记载八百里狮驼岭、狮驼洞和狮驼国王城；这是不同层级的地点。',
+    charactersText: '青狮、白象、金翅大鹏雕；小钻风和狮驼岭、狮驼国妖众见原著及名录。',
+    storyText: '孙悟空打听到狮驼岭有三个大王，洞里还有许多妖怪。他变成小钻风打探消息，后来师徒与三个大王交锋，孙悟空还向佛祖求助。',
+    excerptText: '原文摘录待按项目指定底本核对后添加。',
+    sourceText: '故事依据：《西游记》第74—77回。妖众数量按文档标记为待核。',
+    sourceUrl: 'https://zh.wikisource.org/wiki/西遊記/第074回',
+  },
+};

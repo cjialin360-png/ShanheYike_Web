@@ -1,3 +1,5 @@
+import { LOCATION_CONTENT } from './location-content.js';
+
 export const MAP_IMAGE_WIDTH = 1672;
 export const MAP_IMAGE_HEIGHT = 941;
 
@@ -63,11 +65,13 @@ export const MAP_LOCATIONS = placeMarks.map(([id, name, x, y, width, height]) =>
   id,
   name,
   hotspot: hotspot(x, y, width, height),
-  chapterText: '待提供',
-  environmentText: '待提供',
-  charactersText: '待提供',
-  storyText: '待提供',
-  excerptText: '待提供',
+  chapterText: LOCATION_CONTENT[id]?.chapterText ?? '资料待补',
+  environmentText: LOCATION_CONTENT[id]?.environmentText ?? '暂未在已核对的资料中找到此地介绍，待补。',
+  charactersText: LOCATION_CONTENT[id]?.charactersText ?? '资料待补',
+  storyText: LOCATION_CONTENT[id]?.storyText ?? '原文情节待核对后补充。',
+  excerptText: LOCATION_CONTENT[id]?.excerptText ?? '原文摘录待按项目指定底本核对后添加。',
+  sourceText: LOCATION_CONTENT[id]?.sourceText ?? '当前资料尚未整理到此地点。',
+  sourceUrl: LOCATION_CONTENT[id]?.sourceUrl ?? null,
   sceneImagePath: null,
   characterImagePath: null,
   storyEntry: storyEntryIds.has(id)

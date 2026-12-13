@@ -188,6 +188,18 @@ body {
   background: #f4ecd9;
 }
 
+.map-modal-source {
+  margin: 0 0 16px;
+  color: #776950;
+  font-size: 0.82em;
+  line-height: 1.6;
+}
+
+.map-modal-source a {
+  color: #8c5d24;
+  text-underline-offset: 2px;
+}
+
 .map-modal-sections {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

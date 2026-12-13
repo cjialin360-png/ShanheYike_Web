@@ -73,7 +73,9 @@ export function mountMap(game, { onEnterStory }) {
   images.className = 'map-modal-images';
   const actions = document.createElement('div');
   actions.className = 'map-modal-actions';
-  content.append(chapter, sections, images, actions);
+  const source = document.createElement('p');
+  source.className = 'map-modal-source';
+  content.append(chapter, sections, source, images, actions);
   dialog.append(header, content);
   modal.append(dialog);
   game.append(mapStage, modal);
@@ -97,6 +99,16 @@ export function mountMap(game, { onEnterStory }) {
     addSection(sections, '相关妖怪及人物', location.charactersText);
     addSection(sections, '故事情节介绍', location.storyText);
     addSection(sections, '原著文本摘录', location.excerptText);
+
+    source.replaceChildren(location.sourceText);
+    if (location.sourceUrl) {
+      const link = document.createElement('a');
+      link.href = location.sourceUrl;
+      link.target = '_blank';
+      link.rel = 'noreferrer';
+      link.textContent = '查看对应原著章节';
+      source.append(' ', link);
+    }
 
     images.replaceChildren();
     addImagePlaceholder(images, '场景插画', location.sceneImagePath);
