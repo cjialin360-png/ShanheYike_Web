@@ -35,6 +35,7 @@ const stage = scrollNodes.stage;
 let entranceComplete = false;
 let entranceStarted = false;
 let forestRunToken = 0;
+let forestDragCancel = null;
 const storyAssetsReady = Promise.all([
   preload(scrollSheet),
   preload(closedRollers),
@@ -109,6 +110,74 @@ function mountForestZoom() {
   exitVideo.setAttribute('aria-hidden', 'true');
   composition.append(frame, video, exitVideo);
   artwork.append(composition);
+
+  frame.addEventListener('pointerdown', (event) => {
+    if (!composition.classList.contains('is-characters-gone') || event.button !== 0) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const frameRect = frame.getBoundingClientRect();
+    const stageRect = stage.getBoundingClientRect();
+    const dragLayer = document.createElement('div');
+    dragLayer.className = 'forest-floating-layer is-dragging';
+    dragLayer.style.left = `${frameRect.left - stageRect.left}px`;
+    dragLayer.style.top = `${frameRect.top - stageRect.top}px`;
+    dragLayer.style.width = `${frameRect.width}px`;
+    dragLayer.style.height = `${frameRect.height}px`;
+    dragLayer.append(frame);
+    stage.append(dragLayer);
+
+    const offsetX = event.clientX - frameRect.left;
+    const offsetY = event.clientY - frameRect.top;
+    const move = (moveEvent) => {
+      if (moveEvent.pointerId !== event.pointerId) return;
+      dragLayer.style.left = `${moveEvent.clientX - stageRect.left - offsetX}px`;
+      dragLayer.style.top = `${moveEvent.clientY - stageRect.top - offsetY}px`;
+    };
+    const cleanup = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', finish);
+      window.removeEventListener('pointercancel', cancel);
+      forestDragCancel = null;
+    };
+    const cancel = (cancelEvent) => {
+      if (cancelEvent.pointerId !== event.pointerId) return;
+      abortDrag();
+    };
+    const abortDrag = () => {
+      cleanup();
+      dragLayer.remove();
+      if (composition.isConnected) composition.append(frame);
+    };
+    const finish = (upEvent) => {
+      if (upEvent.pointerId !== event.pointerId) return;
+      cleanup();
+      const targetPaper = scrollNodes
+        .map((scroll, slot) => ({ paper: scroll.querySelector('.paper'), slot }))
+        .filter(({ slot }) => slot !== 1)
+        .find(({ paper }) => {
+          const rect = paper.getBoundingClientRect();
+          return upEvent.clientX >= rect.left && upEvent.clientX <= rect.right
+            && upEvent.clientY >= rect.top && upEvent.clientY <= rect.bottom;
+        });
+      if (!targetPaper) {
+        dragLayer.remove();
+        if (composition.isConnected) composition.append(frame);
+        return;
+      }
+      dragLayer.classList.remove('is-dragging');
+      dragLayer.classList.add('is-placed');
+      dragLayer.style.left = '';
+      dragLayer.style.top = '';
+      dragLayer.style.width = '';
+      dragLayer.style.height = '';
+      targetPaper.paper.append(dragLayer);
+    };
+    forestDragCancel = abortDrag;
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', finish);
+    window.addEventListener('pointercancel', cancel);
+  });
 
   const button = document.createElement('button');
   button.className = 'forest-zoom-button';
@@ -190,6 +259,7 @@ async function playForestExit(artwork, composition, video, exitVideo, runToken) 
 
   const exitComplete = new Promise((resolve) => {
     exitVideo.addEventListener('ended', resolve, { once: true });
+    exitVideo.addEventListener('pause', resolve, { once: true });
   });
   try {
     await exitVideo.play();
@@ -242,9 +312,11 @@ function mountForestReturnHint(artwork, composition, video, exitVideo, runToken)
 
 function resetForestZoom() {
   forestRunToken += 1;
+  forestDragCancel?.();
   const artwork = scrollNodes[1].querySelector('.artwork[data-layer-id="white-tiger-ridge"]');
   if (!artwork) return;
 
+  stage.querySelectorAll('.forest-floating-layer').forEach((layer) => layer.remove());
   artwork.querySelectorAll('.forest-composition, .tang-dialogue, .forest-zoom-button, .forest-interaction-trigger')
     .forEach((layer) => {
       layer.querySelectorAll('video').forEach((video) => {

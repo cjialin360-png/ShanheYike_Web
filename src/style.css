@@ -61,6 +61,12 @@ body {
   pointer-events: none;
 }
 
+#game.is-scroll-active .map-stage {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .map-image {
   position: absolute;
   inset: 0;
@@ -272,6 +278,11 @@ body {
   visibility: hidden;
 }
 
+#game:not(.is-scroll-active) .scroll-stage {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 .scroll-backdrop {
   position: absolute;
   z-index: 0;
@@ -410,6 +421,39 @@ body {
 
 .forest-exit.is-visible {
   opacity: 1;
+}
+
+.forest-composition.is-characters-gone .forest-frame {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.forest-floating-layer {
+  position: absolute;
+  z-index: 10001;
+  overflow: visible;
+  touch-action: none;
+}
+
+.forest-floating-layer.is-dragging {
+  pointer-events: none;
+  filter: drop-shadow(0 8px 14px rgba(30, 27, 21, 0.3));
+}
+
+.forest-floating-layer.is-dragging .forest-frame,
+.forest-floating-layer.is-placed .forest-frame {
+  inset: 0;
+  transform: none;
+  opacity: 1;
+  transition: none;
+}
+
+.forest-floating-layer.is-placed {
+  z-index: 6;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
 }
 
 .forest-zoom-button {
