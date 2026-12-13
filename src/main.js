@@ -34,6 +34,7 @@ const scrollNodes = mountScrolls(game, scrollSheet);
 const stage = scrollNodes.stage;
 let entranceComplete = false;
 let entranceStarted = false;
+let forestRunToken = 0;
 const storyAssetsReady = Promise.all([
   preload(scrollSheet),
   preload(closedRollers),
@@ -48,6 +49,7 @@ async function enterStory(location) {
     mapView.hide();
     game.classList.add('is-scroll-active');
     stage.classList.remove('is-closed');
+    mountForestZoom();
     return;
   }
   if (entranceStarted) return;
@@ -82,7 +84,8 @@ function render() {
 function mountForestZoom() {
   const paper = scrollNodes[1].querySelector('.paper');
   const artwork = paper.querySelector('.artwork[data-layer-id="white-tiger-ridge"]');
-  if (!artwork) return;
+  if (!artwork || artwork.querySelector('.forest-composition')) return;
+  const runToken = ++forestRunToken;
 
   const composition = document.createElement('div');
   composition.className = 'forest-composition';
@@ -124,12 +127,14 @@ function mountForestZoom() {
     button.remove();
     composition.classList.add('is-entering');
     await wait(900);
+    if (runToken !== forestRunToken || !composition.isConnected) return;
     composition.classList.add('is-playing');
     video.addEventListener('ended', () => {
+      if (runToken !== forestRunToken || !composition.isConnected) return;
       composition.classList.add('is-frozen');
-      playForestExit(artwork, composition, video, exitVideo).catch((error) => {
+      playForestExit(artwork, composition, video, exitVideo, runToken).catch((error) => {
         console.error('人物离场动画失败：', error);
-        mountForestReturnHint(artwork, composition, video, exitVideo);
+        mountForestReturnHint(artwork, composition, video, exitVideo, runToken);
       });
     }, { once: true });
     try {
@@ -169,11 +174,14 @@ async function showTangPeachDialogue(artwork) {
   return dialogue;
 }
 
-async function playForestExit(artwork, composition, video, exitVideo) {
+async function playForestExit(artwork, composition, video, exitVideo, runToken) {
   const dialogue = await showTangPeachDialogue(artwork);
+  if (runToken !== forestRunToken || !composition.isConnected) return;
   await wait(900);
+  if (runToken !== forestRunToken || !composition.isConnected) return;
   dialogue.classList.add('is-leaving');
   await wait(280);
+  if (runToken !== forestRunToken || !composition.isConnected) return;
 
   await waitForVideoFrame(exitVideo);
   composition.classList.add('is-exiting-characters');
@@ -189,14 +197,16 @@ async function playForestExit(artwork, composition, video, exitVideo) {
   } catch (error) {
     console.error('人物离场视频无法播放：', error);
   }
+  if (runToken !== forestRunToken || !composition.isConnected) return;
 
   video.pause();
   exitVideo.pause();
   composition.classList.add('is-characters-gone');
-  mountForestReturnHint(artwork, composition, video, exitVideo);
+  mountForestReturnHint(artwork, composition, video, exitVideo, runToken);
 }
 
-function mountForestReturnHint(artwork, composition, video, exitVideo) {
+function mountForestReturnHint(artwork, composition, video, exitVideo, runToken) {
+  if (runToken !== forestRunToken || !composition.isConnected) return;
   const button = document.createElement('button');
   button.className = 'forest-interaction-trigger';
   button.type = 'button';
@@ -220,6 +230,7 @@ function mountForestReturnHint(artwork, composition, video, exitVideo) {
     button.remove();
     composition.classList.add('is-returning');
     await wait(950);
+    if (runToken !== forestRunToken || !composition.isConnected) return;
     video.pause();
     exitVideo.pause();
     composition.classList.remove(
@@ -227,6 +238,22 @@ function mountForestReturnHint(artwork, composition, video, exitVideo) {
       'is-characters-gone', 'is-returning',
     );
   }, { once: true });
+}
+
+function resetForestZoom() {
+  forestRunToken += 1;
+  const artwork = scrollNodes[1].querySelector('.artwork[data-layer-id="white-tiger-ridge"]');
+  if (!artwork) return;
+
+  artwork.querySelectorAll('.forest-composition, .tang-dialogue, .forest-zoom-button, .forest-interaction-trigger')
+    .forEach((layer) => {
+      layer.querySelectorAll('video').forEach((video) => {
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+      });
+      layer.remove();
+    });
 }
 
 function waitForVideoFrame(video) {
@@ -426,6 +453,7 @@ document.querySelector('#reset').addEventListener('click', () => {
 });
 
 document.querySelector('#return-map').addEventListener('click', () => {
+  resetForestZoom();
   game.classList.remove('is-scroll-active');
   stage.classList.add('is-closed');
   mapView.show();
