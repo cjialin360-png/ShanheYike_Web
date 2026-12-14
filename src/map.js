@@ -65,23 +65,6 @@ function addSection(parent, title, text) {
   parent.append(section);
 }
 
-function addImagePlaceholder(parent, title, imagePath) {
-  const card = document.createElement('div');
-  card.className = 'map-image-placeholder';
-  card.setAttribute('aria-label', title);
-  if (imagePath) {
-    const image = document.createElement('img');
-    image.src = imagePath;
-    image.alt = title;
-    card.append(image);
-  } else {
-    const caption = document.createElement('span');
-    caption.textContent = `${title}占位图，待提供`;
-    card.append(caption);
-  }
-  parent.append(card);
-}
-
 export function mountMap(game, { onEnterStory }) {
   const mapStage = document.createElement('section');
   mapStage.className = 'map-stage';
@@ -122,17 +105,16 @@ export function mountMap(game, { onEnterStory }) {
 
   const content = document.createElement('div');
   content.className = 'map-modal-content';
-  const chapter = document.createElement('p');
+  const chapter = document.createElement('a');
   chapter.className = 'map-modal-chapter';
+  chapter.target = '_blank';
+  chapter.rel = 'noreferrer';
   const sections = document.createElement('div');
   sections.className = 'map-modal-sections';
-  const images = document.createElement('div');
-  images.className = 'map-modal-images';
   const actions = document.createElement('div');
   actions.className = 'map-modal-actions';
-  const source = document.createElement('p');
-  source.className = 'map-modal-source';
-  content.append(chapter, sections, source, images, actions);
+  content.append(sections, actions);
+  actions.append(chapter);
   dialog.append(header, content);
   modal.append(dialog);
   game.append(mapStage, modal);
@@ -150,41 +132,20 @@ export function mountMap(game, { onEnterStory }) {
   function showLocation(location, hotspotButton) {
     focusedHotspot = hotspotButton;
     title.textContent = location.name;
-    chapter.textContent = `对应原著回目：${location.chapterText}`;
+    chapter.textContent = '《西游记》' + location.chapterText;
+    chapter.href = location.sourceUrl;
     sections.replaceChildren();
-    addSection(sections, '地点环境介绍', location.environmentText);
-    addSection(sections, '相关妖怪及人物', location.charactersText);
-    addSection(sections, '故事情节介绍', location.storyText);
-    addSection(sections, '原著文本摘录', location.excerptText);
+    addSection(sections, location.placeTitle, location.environmentText);
+    addSection(sections, location.relationTitle, location.charactersText);
+    addSection(sections, location.storyTitle, location.storyText);
 
-    source.replaceChildren(location.sourceText);
-    if (location.sourceUrl) {
-      const link = document.createElement('a');
-      link.href = location.sourceUrl;
-      link.target = '_blank';
-      link.rel = 'noreferrer';
-      link.textContent = '查看对应原著章节';
-      source.append(' ', link);
-    }
-
-    images.replaceChildren();
-    addImagePlaceholder(images, '场景插画', location.sceneImagePath);
-    addImagePlaceholder(images, '角色图片', location.characterImagePath);
-
-    actions.replaceChildren();
-    if (location.storyEntry) {
+    actions.replaceChildren(chapter);
+    if (location.storyEntry?.available) {
       storyButton = document.createElement('button');
       storyButton.type = 'button';
       storyButton.className = 'map-story-button';
-      storyButton.textContent = location.storyEntry.available
-        ? location.storyEntry.label
-        : `${location.storyEntry.label}（待接入）`;
-      storyButton.disabled = !location.storyEntry.available;
-      if (!location.storyEntry.available) {
-        storyButton.title = '该地点的剧情模块尚未接入';
-      }
+      storyButton.textContent = location.storyEntry.label;
       storyButton.addEventListener('click', () => {
-        if (!location.storyEntry.available) return;
         hideModal(false);
         onEnterStory(location);
       });
@@ -192,6 +153,7 @@ export function mountMap(game, { onEnterStory }) {
     }
 
     modal.hidden = false;
+    content.scrollTop = 0;
     closeButton.focus();
   }
 

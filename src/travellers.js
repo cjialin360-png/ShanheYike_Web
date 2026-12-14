@@ -13,18 +13,21 @@ const poses = [
     outline: 'M0 10H210V192L251 252L266 313V610H0Z',
     joints: [55, 137], pivot: 492, step: .15,
     start: -690, x: 100, y: 696, size: 675, exit: [-30, 146], delay: 430,
+    valley: [8, 1430, .51],
   },
   {
     src: tang, crop: [0, 10, 440, 540],
     outline: 'M0 10H440V337L406 410V550H0Z',
     joints: [102, 225, 304], pivot: 385, step: .14,
     start: -443, x: 170, y: 634, size: 710, exit: [78, 178], delay: 0,
+    valley: [154, 1475, .52],
   },
   {
     src: bajie, crop: [1120, 74, 328, 574],
     outline: 'M1165 74H1448V648H1120V450L1138 370L1165 317Z',
     joints: [1312], pivot: 532, step: .2,
     start: -534, x: 201, y: 927, size: 590, exit: [61, 148], delay: 200,
+    valley: [144, 1700, .51],
   },
 ];
 
@@ -52,8 +55,8 @@ function loadPose(pose) {
   };
 }
 
-function drawActor(ctx, actor, x, y, phase, stride) {
-  const { sprite, crop, pivot, step, joints, size } = actor;
+function drawActor(ctx, actor, x, y, phase, stride, size = actor.size) {
+  const { sprite, crop, pivot, step, joints } = actor;
   const scale = size / sprite.height;
   const hinge = pivot - crop[1];
   const edges = [0, ...joints.map(v => v - crop[0]), sprite.width];
@@ -96,10 +99,13 @@ export function createTravellers(forest, signal) {
     front.remove();
   }, { once: true });
 
-  function walk(exiting) {
+  function walk(mode, host = forest) {
     if (signal.aborted) return;
-    forest.append(exiting ? front : back);
-    const duration = exiting ? 1730 : 2630;
+    const exiting = mode === 'emerge';
+    const valley = mode === 'valley';
+    if (mode === 'enter') host.append(back);
+    if (exiting) host.append(front);
+    const duration = { enter: 2630, leave: 2120, emerge: 1730, valley: 2230 }[mode];
     const start = performance.now();
     return new Promise(resolve => {
       function tick(now) {
@@ -109,15 +115,31 @@ export function createTravellers(forest, signal) {
         for (const actor of actors) {
           const t = clamp((now - start - actor.delay) / duration);
           if (t < 1) finished = false;
-          const p = exiting ? smooth(t) : t * (1.5 - .5 * t * t);
+          const p = smooth(t);
+          const stride = Math.min(1, 8 * t, 6 * (1 - t));
+          const phase = t * Math.PI * (exiting ? 4 : 7);
+          if (valley) {
+            // Reverse the cave zoom around the same point as the distant opening.
+            const [left, ground, fraction] = actor.valley;
+            const size = actor.size / 2.75 * (1 - p) + height * fraction * p;
+            const startX = width * .64 + (actor.x + actor.exit[0] - width * .64) / 2.75;
+            const feet = actor.y + actor.exit[1] + actor.size;
+            const startY = height * .73 + (feet - height * .73) / 2.75;
+            drawActor(frontCtx, actor, startX + (left - startX) * p,
+              startY + (ground - startY) * p - size, phase, stride, size);
+            continue;
+          }
+          if (mode === 'leave') {
+            const distance = (width + 30 - actor.x) * t * t * (2 - t);
+            drawActor(rearCtx, actor, actor.x + distance, actor.y, phase, stride);
+            continue;
+          }
           // Pass through the open centre before spreading out onto the rocks.
           const arc = actor.src === wujing ? 98 : actor.src === tang ? -42 : 0;
           const x = exiting
             ? actor.x + actor.exit[0] * p + arc * Math.sin(Math.PI * p)
-            : actor.start + (actor.x - actor.start) * p;
+            : actor.start + (actor.x - actor.start) * t * (1.5 - .5 * t * t);
           const y = exiting ? actor.y + actor.exit[1] * p : actor.y + 20 * (1 - p);
-          const phase = t * Math.PI * (exiting ? 4 : 7);
-          const stride = Math.min(1, 8 * t, 6 * (1 - t));
           // Cross the rock lip at different times, with exactly the same
           // pose, coordinates and size on both sides of the cave.
           const crossing = exiting ? smooth(clamp((p - .21) / .4)) : 0;
@@ -128,7 +150,7 @@ export function createTravellers(forest, signal) {
           }
         }
         if (finished) {
-          if (exiting) back.remove();
+          if (exiting || mode === 'leave') back.remove();
           resolve();
         } else frame = requestAnimationFrame(tick);
       }
@@ -137,7 +159,18 @@ export function createTravellers(forest, signal) {
   }
   return {
     ready: () => Promise.all(actors.map(actor => actor.ready())),
-    enter: () => walk(false),
-    emerge: () => walk(true),
+    enter: host => walk('enter', host),
+    leave: () => walk('leave'),
+    emerge: host => walk('emerge', host),
+    async valley() {
+      // Hold the last frame until the new camera position is reached.
+      front.style.transformOrigin = '64% 73%';
+      const retreat = front.animate([{ transform: 'scale(1)' }, { transform: 'scale(.363636)' }],
+        { duration: 1050, easing: 'cubic-bezier(.42,0,.18,1)', fill: 'forwards' });
+      signal.addEventListener('abort', () => retreat.cancel(), { once: true });
+      await retreat.finished;
+      retreat.cancel();
+      return walk('valley');
+    },
   };
 }

@@ -46,7 +46,7 @@ const placeMarks = [
   ['huanghua-guan', '黄花观', 1120, 412, 37, 69],
   ['yinwu-shan', '隐雾山', 1198, 412, 37, 69],
   ['tianzhu-guo', '天竺国', 1251, 336, 35, 66],
-  ['tianfa-guo', '天法国', 1150, 487, 39, 71],
+  ['tianfa-guo', '灭法国', 1150, 487, 39, 71],
   ['lingyun-du', '凌云渡', 1301, 431, 37, 65],
   ['tongtai-fu', '铜台府', 1330, 360, 37, 67],
   ['ling-shan', '灵山', 1342, 259, 38, 75],
@@ -60,29 +60,12 @@ export const SIDE_SCROLLS = [
   { id: 'shituo-ling', title: '大战狮驼岭', angle: -4, peek: 74 },
 ];
 
-const storyEntryIds = new Set([
-  'white-tiger-ridge',
-  'pingding-shan',
-  'chechi-guo',
-  'tongtian-he',
-  'huoyan-shan',
-  'shituo-ling',
-]);
-
 export const MAP_LOCATIONS = placeMarks.map(([id, name, x, y, width, height]) => ({
   id,
   name,
   hotspot: hotspot(x, y, width, height),
-  chapterText: LOCATION_CONTENT[id]?.chapterText ?? '资料待补',
-  environmentText: LOCATION_CONTENT[id]?.environmentText ?? '暂未在已核对的资料中找到此地介绍，待补。',
-  charactersText: LOCATION_CONTENT[id]?.charactersText ?? '资料待补',
-  storyText: LOCATION_CONTENT[id]?.storyText ?? '原文情节待核对后补充。',
-  excerptText: LOCATION_CONTENT[id]?.excerptText ?? '原文摘录待按项目指定底本核对后添加。',
-  sourceText: LOCATION_CONTENT[id]?.sourceText ?? '当前资料尚未整理到此地点。',
-  sourceUrl: LOCATION_CONTENT[id]?.sourceUrl ?? null,
-  sceneImagePath: null,
-  characterImagePath: null,
-  storyEntry: storyEntryIds.has(id)
-    ? { label: '进入剧情交互', available: id === 'white-tiger-ridge' }
+  ...LOCATION_CONTENT[id],
+  storyEntry: id === 'white-tiger-ridge'
+    ? { label: '进入剧情交互', available: true }
     : null,
 }));

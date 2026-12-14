@@ -1,6 +1,7 @@
 import mountainsUrl from './assets/forest-mountains.png';
 import farUrl from './assets/cave-far.png';
 import nearUrl from './assets/cave-near.png';
+import pickingUrl from './assets/scene-10.webm';
 import { createTravellers } from './travellers.js';
 import './cave-scene.css';
 
@@ -15,7 +16,7 @@ function picture(src, className) {
 
 // The two artwork nodes can trade slots. Keep references to the paintings,
 // never to the slot that happened to contain them when the scene started.
-export function mountCaveScene(ridge, forest, arrow) {
+export function mountCaveScene(ridge, forest, arrow, zoomOut) {
   const controller = new AbortController();
   const { signal } = controller;
   const original = ridge.querySelector('.topic-image');
@@ -23,9 +24,19 @@ export function mountCaveScene(ridge, forest, arrow) {
   const far = picture(farUrl, 'cave-far');
   const near = picture(nearUrl, 'cave-near');
   const party = createTravellers(forest, signal);
+  const frame = forest.querySelector('.forest-frame');
+  const picking = document.createElement('video');
+  picking.src = pickingUrl;
+  picking.className = 'peach-picking';
+  picking.muted = true;
+  picking.playsInline = true;
+  picking.preload = 'auto';
+  picking.setAttribute('aria-label', '孙悟空摘桃');
+  let secondForest;
+  let partyReady = false;
+  let caveReady = false;
   const animations = new Set();
   let hotspot;
-  let drag;
 
   function animate(element, frames, duration) {
     const animation = element.animate(frames, {
@@ -59,6 +70,9 @@ export function mountCaveScene(ridge, forest, arrow) {
     next(hotspot, action);
   }
 
+  const advance = arrow.cloneNode(true);
+  advance.setAttribute('aria-label', '师徒三人向前走，悟空摘桃');
+  advance.addEventListener('pointerdown', event => event.stopPropagation());
   forest.append(arrow);
   next(arrow, async () => {
     await Promise.all([mountains.decode(), party.ready()]);
@@ -70,7 +84,49 @@ export function mountCaveScene(ridge, forest, arrow) {
       { transform: 'translateX(0)', maskPosition: '0% 0' },
     ], 1050);
     await party.enter();
-    if (!signal.aborted) enableSpot('ridge-center', '放大白虎岭，寻找山洞', revealCave);
+    if (!signal.aborted) forest.append(advance);
+  });
+
+  next(advance, async () => {
+    advance.remove();
+    await party.leave();
+    if (signal.aborted) return;
+    forest.append(picking);
+    const ended = new Promise(resolve => {
+      for (const type of ['ended', 'error', 'emptied']) {
+        picking.addEventListener(type, resolve, { once: true });
+      }
+    });
+    try {
+      await picking.play();
+      if (signal.aborted) return;
+      enableSpot('ridge-center', '放大白虎岭，寻找山洞', revealCave);
+      await animate(picking, [
+        { transform: 'translateX(-155%)' },
+        { transform: 'translateX(0)' },
+      ], 850);
+      await ended;
+    } catch (error) {
+      if (signal.aborted) return;
+      console.error('摘桃动画播放失败', error);
+      enableSpot('ridge-center', '放大白虎岭，寻找山洞', revealCave);
+    }
+    if (signal.aborted) return;
+    picking.pause();
+    // Keep the video and the mountain painting here. Only the foliage moves.
+    makePortable(frame, forest, target => {
+      if (!target || target === ridge || target === forest.parentElement ||
+          target.querySelector('.forest-floating-layer')) return null;
+      secondForest = document.createElement('div');
+      secondForest.className = 'forest-floating-layer is-placed second-forest';
+      secondForest.append(mountains.cloneNode());
+      target.append(secondForest);
+      return secondForest;
+    }, async () => {
+      await party.enter(secondForest);
+      partyReady = true;
+      enableMerge();
+    });
   });
 
   async function revealCave() {
@@ -107,66 +163,109 @@ export function mountCaveScene(ridge, forest, arrow) {
       ], 960),
     ]);
     far.remove();
-    near.classList.add('is-portable');
+    caveReady = true;
+    enableMerge();
+  }
+
+  // The mountain zoom and the second forest entrance may finish in either order.
+  function enableMerge() {
+    if (signal.aborted || !partyReady || !caveReady) return;
     near.alt = '把山洞拖到有师徒三人的丛林画心上';
-    near.addEventListener('pointerdown', grab, { signal });
+    makePortable(near, ridge,
+      target => target === secondForest.parentElement ? secondForest : null,
+      async () => {
+        near.alt = '';
+        await party.emerge(secondForest);
+        if (!signal.aborted) secondForest.append(zoomOut);
+      });
   }
 
-  function grab(event) {
-    if (drag || !event.isPrimary || event.button !== 0) return;
-    event.stopPropagation();
-    event.preventDefault();
-    const rect = near.getBoundingClientRect();
-    drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
-    near.classList.add('is-lifted');
-    near.style.width = rect.width + 'px';
-    near.style.height = rect.height + 'px';
-    move(event);
-    document.body.append(near);
-    near.setPointerCapture(event.pointerId);
-  }
+  next(zoomOut, async () => {
+    zoomOut.remove();
+    // Use a fresh node so the previous zoom animation cannot override this one.
+    const valley = picture(farUrl, 'cave-far');
+    await valley.decode();
+    if (signal.aborted) return;
+    secondForest.append(valley);
+    await Promise.all([
+      animate(valley, [
+        { transform: 'scale(2.75)', opacity: 0 },
+        { opacity: 1, offset: .5 },
+        { transform: 'scale(1)', opacity: 1 },
+      ], 1050),
+      animate(near, [
+        { opacity: 1 }, { opacity: 0, offset: .55 }, { opacity: 0 },
+      ], 1050),
+      party.valley(),
+    ]);
+    near.remove();
+  });
 
-  function move(event) {
-    if (event.pointerId !== drag?.id) return;
-    near.style.left = event.clientX - drag.dx + 'px';
-    near.style.top = event.clientY - drag.dy + 'px';
-  }
-
-  function release(event) {
-    if (!drag || (event.type !== 'blur' && event.pointerId !== drag.id)) return;
-    drag = null;
-    const target = forest.getBoundingClientRect();
-    const valid = event.type === 'pointerup'
-      && event.clientX >= target.left && event.clientX <= target.right
-      && event.clientY >= target.top && event.clientY <= target.bottom;
-    const rect = near.getBoundingClientRect();
-    near.classList.remove('is-lifted');
-    near.removeAttribute('style');
-    if (!valid) {
-      ridge.append(near);
-      return;
+  function makePortable(layer, home, destination, onDrop) {
+    let drag;
+    layer.classList.add('is-portable');
+    layer.addEventListener('pointerdown', grab, { signal });
+    function grab(event) {
+      if (drag || !event.isPrimary || event.button !== 0) return;
+      event.stopPropagation();
+      event.preventDefault();
+      const rect = layer.getBoundingClientRect();
+      drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
+      layer.classList.add('is-lifted');
+      layer.style.width = rect.width + 'px';
+      layer.style.height = rect.height + 'px';
+      move(event);
+      document.body.append(layer);
+      layer.setPointerCapture(event.pointerId);
     }
-    near.classList.remove('is-portable');
-    near.alt = '';
-    near.removeEventListener('pointerdown', grab);
-    forest.append(near);
-    animate(near, [
-      { transform: `translate(${rect.left - target.left}px, ${rect.top - target.top}px)` },
-      { transform: 'none' },
-    ], 180).then(() => party.emerge()).catch(error => {
-      if (!signal.aborted) console.error(error);
-    });
-  }
 
-  near.addEventListener('pointermove', move, { signal });
-  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    near.addEventListener(type, release, { signal });
+    function move(event) {
+      if (event.pointerId !== drag?.id) return;
+      layer.style.left = event.clientX - drag.dx + 'px';
+      layer.style.top = event.clientY - drag.dy + 'px';
+    }
+
+    function release(event) {
+      if (!drag || (event.type !== 'blur' && event.pointerId !== drag.id)) return;
+      drag = null;
+      const rect = layer.getBoundingClientRect();
+      layer.classList.remove('is-lifted');
+      layer.removeAttribute('style');
+      // Hit-test the actual paper after removing the floating layer from view.
+      home.append(layer);
+      if (event.type !== 'pointerup') return;
+      const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.artwork');
+      const host = destination(target);
+      if (!host) return;
+      layer.classList.remove('is-portable');
+      layer.removeEventListener('pointerdown', grab);
+      host.append(layer);
+      const to = host.getBoundingClientRect();
+      animate(layer, [
+        { transform: `translate(${rect.left - to.left}px, ${rect.top - to.top}px)` },
+        { transform: 'none' },
+      ], 180).then(() => {
+        if (!signal.aborted) return onDrop();
+      }).catch(error => {
+        if (!signal.aborted) console.error('画心吸附失败', error);
+      });
+    }
+
+    layer.addEventListener('pointermove', move, { signal });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      layer.addEventListener(type, release, { signal });
+    }
+    window.addEventListener('blur', release, { signal });
   }
-  window.addEventListener('blur', release, { signal });
 
   return () => {
     controller.abort();
     for (const animation of animations) animation.cancel();
-    for (const node of [arrow, hotspot, mountains, far, near]) node?.remove();
+    picking.pause();
+    picking.removeAttribute('src');
+    picking.load();
+    for (const node of [arrow, advance, zoomOut, picking, hotspot, frame, mountains, far, near, secondForest]) {
+      node?.remove();
+    }
   };
 }

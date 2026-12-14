@@ -11,6 +11,7 @@ import tangSpeechBubble from './assets/tang-speech-bubble.png';
 import tangPeach from './assets/tang-peach.png';
 import forestExit from './assets/forest-exit.webm';
 import whiteBoneAppearance from './assets/white-bone-appearance.mp4';
+import changeToMaiden from './assets/scene-9.webm';
 import whiteBoneUp from './assets/white-bone-up.png';
 import whiteBoneDown from './assets/white-bone-down.png';
 import whiteBoneThought from './assets/white-bone-thought.png';
@@ -118,7 +119,7 @@ function mountForestZoom() {
   artwork.append(composition);
 
   frame.addEventListener('pointerdown', (event) => {
-    if (!composition.classList.contains('is-characters-gone') || event.button !== 0) return;
+    if (boneFlow.forest || !composition.classList.contains('is-characters-gone') || event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
 
@@ -243,7 +244,8 @@ function showWhiteBoneUpControl(artwork, boneFlow, runToken) {
       boneFlow.busy = false;
       if (runToken !== forestRunToken || !boneFlow.forest.isConnected) return;
       const arrow = makeBoneControl('forest-right-control', forestRight, '向右展开丛林山景');
-      disposeCaveScene = mountCaveScene(artwork, boneFlow.forest, arrow);
+      const zoomOut = makeBoneControl('cave-zoom-out', zoomControl, '缩小山洞，走向山坳');
+      disposeCaveScene = mountCaveScene(artwork, boneFlow.forest, arrow, zoomOut);
     }, runToken).catch((error) => {
       console.error('白骨精场景播放失败：', error);
       boneFlow.busy = false;
@@ -280,6 +282,15 @@ async function playWhiteBoneScene(artwork, onReturn, runToken) {
   video.playsInline = true;
   video.preload = 'auto';
   video.setAttribute('aria-label', '白骨精出现动画');
+  const sky = document.createElement('canvas');
+  sky.className = 'bone-sky';
+  const change = document.createElement('video');
+  change.className = 'bone-change';
+  change.src = changeToMaiden;
+  change.muted = true;
+  change.playsInline = true;
+  change.preload = 'auto';
+  change.setAttribute('aria-label', '白骨精变成少女');
 
   const thought = document.createElement('div');
   thought.className = 'bone-thought';
@@ -298,7 +309,7 @@ async function playWhiteBoneScene(artwork, onReturn, runToken) {
   meat.draggable = false;
   meatMask.append(meat);
   thought.append(cloud, meatCover, meatMask);
-  scene.append(video, thought);
+  scene.append(video, sky, change, thought);
   artwork.append(scene);
 
   await waitForVideoFrame(video);
@@ -306,6 +317,12 @@ async function playWhiteBoneScene(artwork, onReturn, runToken) {
   video.currentTime = 0;
   await waitForSeek(video);
   if (runToken !== forestRunToken || !scene.isConnected) return;
+  // The opening frame has the same clouds without the spirit behind them.
+  if (video.videoWidth) {
+    sky.width = video.videoWidth;
+    sky.height = video.videoHeight;
+    sky.getContext('2d').drawImage(video, 0, 0);
+  }
 
   artwork.classList.add('is-bone-wiping');
   await wait(720);
@@ -346,6 +363,21 @@ async function playWhiteBoneScene(artwork, onReturn, runToken) {
   scene.classList.add('is-frozen');
   if (!thoughtSequence) thoughtSequence = playWhiteBoneThought(thought);
   await thoughtSequence;
+  if (runToken !== forestRunToken || !scene.isConnected) return;
+
+  const changed = new Promise(resolve => {
+    change.addEventListener('ended', resolve, { once: true });
+    change.addEventListener('error', resolve, { once: true });
+    change.addEventListener('emptied', resolve, { once: true });
+  });
+  try {
+    await change.play();
+    if (runToken !== forestRunToken || !scene.isConnected) return;
+    scene.classList.add('is-changing');
+    await changed;
+  } catch (error) {
+    if (runToken === forestRunToken) console.error('白骨精变身播放失败', error);
+  }
   if (runToken !== forestRunToken || !scene.isConnected) return;
 
   const down = makeBoneControl('bone-down-control', whiteBoneDown, '向下返回白虎岭');
