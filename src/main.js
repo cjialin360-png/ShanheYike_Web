@@ -4,6 +4,7 @@ import closedRollers from './assets/closed-rollers.png';
 import openScroll from './assets/open-scroll.png';
 import whiteTigerRidge from './assets/white-tiger-ridge.png';
 import forestFrame from './assets/white-tiger-forest-frame.png';
+import forestRight from './assets/forest-right.png';
 import zoomControl from './assets/zoom-control.png';
 import forestTransition from './assets/forest-transition.webm';
 import tangSpeechBubble from './assets/tang-speech-bubble.png';
@@ -18,6 +19,7 @@ import { mountScrolls, renderScrolls } from './scrolls.js';
 import { mountMap } from './map.js';
 import { startDrag, updateDrag, finishDrag } from './interaction.js';
 import { mountOpening } from './opening.js';
+import { mountCaveScene } from './cave-scene.js';
 
 const DESIGN_WIDTH = 1671;
 const DESIGN_HEIGHT = 941;
@@ -39,6 +41,7 @@ let entranceComplete = false;
 let entranceStarted = false;
 let forestRunToken = 0;
 let forestDragCancel = null;
+let disposeCaveScene = null;
 const storyAssetsReady = Promise.all([
   preload(scrollSheet),
   preload(closedRollers),
@@ -86,11 +89,10 @@ function render() {
 }
 
 function mountForestZoom() {
-  const paper = scrollNodes[1].querySelector('.paper');
-  const artwork = paper.querySelector('.artwork[data-layer-id="white-tiger-ridge"]');
+  const artwork = scrollNodes.artworkById.get('white-tiger-ridge');
   if (!artwork || artwork.querySelector('.forest-composition')) return;
   const runToken = ++forestRunToken;
-  const boneFlow = { transferred: false, busy: false };
+  const boneFlow = { forest: null, busy: false };
 
   const composition = document.createElement('div');
   composition.className = 'forest-composition';
@@ -158,7 +160,7 @@ function mountForestZoom() {
       cleanup();
       const target = scrollNodes
         .map((scroll, slot) => ({ paper: scroll.querySelector('.paper'), slot }))
-        .filter(({ slot }) => slot !== 1)
+        .filter(({ paper }) => !paper.contains(artwork))
         .find(({ paper }) => {
           const rect = paper.getBoundingClientRect();
           return upEvent.clientX >= rect.left && upEvent.clientX <= rect.right
@@ -182,7 +184,7 @@ function mountForestZoom() {
         return;
       }
       targetArtwork.append(dragLayer);
-      boneFlow.transferred = true;
+      boneFlow.forest = dragLayer;
       showWhiteBoneUpControl(artwork, boneFlow, runToken);
     };
     forestDragCancel = abortDrag;
@@ -239,11 +241,13 @@ function showWhiteBoneUpControl(artwork, boneFlow, runToken) {
     boneFlow.busy = true;
     playWhiteBoneScene(artwork, () => {
       boneFlow.busy = false;
-      if (artwork.isConnected && boneFlow.transferred) showWhiteBoneUpControl(artwork, boneFlow, runToken);
+      if (runToken !== forestRunToken || !boneFlow.forest.isConnected) return;
+      const arrow = makeBoneControl('forest-right-control', forestRight, '向右展开丛林山景');
+      disposeCaveScene = mountCaveScene(artwork, boneFlow.forest, arrow);
     }, runToken).catch((error) => {
       console.error('白骨精场景播放失败：', error);
       boneFlow.busy = false;
-      if (artwork.isConnected && boneFlow.transferred && runToken === forestRunToken) {
+      if (artwork.isConnected && boneFlow.forest.isConnected && runToken === forestRunToken) {
         showWhiteBoneUpControl(artwork, boneFlow, runToken);
       }
     });
@@ -301,6 +305,7 @@ async function playWhiteBoneScene(artwork, onReturn, runToken) {
   if (runToken !== forestRunToken || !scene.isConnected) return;
   video.currentTime = 0;
   await waitForSeek(video);
+  if (runToken !== forestRunToken || !scene.isConnected) return;
 
   artwork.classList.add('is-bone-wiping');
   await wait(720);
@@ -350,6 +355,7 @@ async function playWhiteBoneScene(artwork, onReturn, runToken) {
     artwork.classList.add('is-bone-returning');
     scene.classList.add('is-returning');
     await wait(760);
+    if (runToken !== forestRunToken || !scene.isConnected) return;
     video.pause();
     scene.remove();
     artwork.classList.remove('is-bone-scene-open', 'is-bone-returning');
@@ -435,7 +441,10 @@ async function playForestExit(artwork, composition, video, exitVideo, runToken) 
 function resetForestZoom() {
   forestRunToken += 1;
   forestDragCancel?.();
-  const artwork = scrollNodes[1].querySelector('.artwork[data-layer-id="white-tiger-ridge"]');
+  disposeCaveScene?.();
+  disposeCaveScene = null;
+  if (finishDrag(state, scrollNodes, true)) render();
+  const artwork = scrollNodes.artworkById.get('white-tiger-ridge');
   if (!artwork) return;
 
   stage.querySelectorAll('.forest-floating-layer').forEach((layer) => layer.remove());
@@ -643,6 +652,7 @@ window.addEventListener('pointercancel', () => {
 
 document.querySelector('#reset').addEventListener('click', () => {
   if (!entranceComplete) return;
+  finishDrag(state, scrollNodes, true);
   resetState(state);
   render();
 });

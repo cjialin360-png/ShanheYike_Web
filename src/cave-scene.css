@@ -1,0 +1,66 @@
+.forest-right-control {
+  pointer-events: auto;
+}
+
+.forest-mountains,
+.travellers,
+.cave-far,
+.cave-near {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+
+.forest-mountains {
+  mask-image: linear-gradient(to right, black 86%, transparent);
+  mask-size: 118% 100%;
+  mask-repeat: no-repeat;
+}
+
+.cave-spot {
+  position: absolute;
+  z-index: 12;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+.ridge-center {
+  inset: 28% 17%;
+}
+
+.cave-mouth {
+  inset: 51% 29% 21% 46%;
+}
+
+.cave-far {
+  z-index: 2;
+  transform-origin: 64% 73%;
+}
+
+.cave-near {
+  z-index: 3;
+}
+
+.cave-near.is-portable {
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.cave-near.is-lifted {
+  position: fixed;
+  inset: auto;
+  cursor: grabbing;
+  z-index: 10001;
+  filter: drop-shadow(0 6px 10px #38271b38);
+}
+
+.travellers.is-in-front {
+  z-index: 4;
+}
