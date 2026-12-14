@@ -2,6 +2,11 @@ import mountainsUrl from './assets/forest-mountains.png';
 import farUrl from './assets/cave-far.png';
 import nearUrl from './assets/cave-near.png';
 import pickingUrl from './assets/scene-10.webm';
+import leftLandscape from './assets/peach-landscape-left.png';
+import middleLandscape from './assets/peach-landscape-middle.png';
+import rightLandscape from './assets/peach-landscape-right.png';
+import leftArrow from './assets/forest-left.png';
+import rightArrow from './assets/forest-right.png';
 import { createTravellers } from './travellers.js';
 import './cave-scene.css';
 
@@ -12,6 +17,72 @@ function picture(src, className) {
   image.draggable = false;
   image.src = src;
   return image;
+}
+
+function preparePeachPanorama(signal) {
+  const track = document.createElement('div');
+  track.className = 'peach-track';
+  const panels = [leftLandscape, middleLandscape, rightLandscape].map((src, index) => {
+    const panel = document.createElement('div');
+    panel.className = 'peach-panel';
+    panel.hidden = index !== 0;
+    panel.append(picture(src, 'peach-landscape'));
+    track.append(panel);
+    return panel;
+  });
+
+  const controls = document.createElement('div');
+  controls.className = 'peach-controls';
+  controls.addEventListener('pointerdown', event => event.stopPropagation(), { signal });
+  function arrow(src, label, direction) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'bone-control';
+    button.setAttribute('aria-label', label);
+    button.append(picture(src, 'peach-arrow'));
+    button.addEventListener('click', () => slide(direction), { signal });
+    controls.append(button);
+    return button;
+  }
+
+  const left = arrow(leftArrow, '向左查看上一幅山景', -1);
+  const right = arrow(rightArrow, '向右查看下一幅山景', 1);
+  left.hidden = true;
+  let current = 0;
+  let sliding = false;
+
+  async function slide(direction) {
+    const next = current + direction;
+    if (sliding || !panels[next]) return;
+    sliding = true;
+    // Move both panels together inside the same clipped artwork.
+    panels[next].style.left = `${direction * 100}%`;
+    panels[next].hidden = false;
+    await track.animate([
+      { transform: 'translateX(0)' },
+      { transform: `translateX(${-direction * 100}%)` },
+    ], {
+      duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650,
+      easing: 'cubic-bezier(.42,0,.18,1)',
+    }).finished;
+    if (signal.aborted) return;
+    panels[current].hidden = true;
+    panels[next].style.left = '';
+    current = next;
+    left.hidden = current === 0;
+    right.hidden = current === panels.length - 1;
+    sliding = false;
+  }
+
+  return async (forest, mountains, picking) => {
+    await Promise.all([...track.querySelectorAll('img'), ...controls.querySelectorAll('img')]
+      .map(image => image.decode()));
+    if (signal.aborted) return;
+    // Keep the original paused video on the left panel, including its last frame.
+    mountains.replaceWith(track);
+    panels[0].append(picking);
+    forest.append(controls);
+  };
 }
 
 // The two artwork nodes can trade slots. Keep references to the paintings,
@@ -89,6 +160,7 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
 
   next(advance, async () => {
     advance.remove();
+    const showPanorama = preparePeachPanorama(signal);
     await party.leave();
     if (signal.aborted) return;
     forest.append(picking);
@@ -113,7 +185,7 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
     }
     if (signal.aborted) return;
     picking.pause();
-    // Keep the video and the mountain painting here. Only the foliage moves.
+    // Only a successful drop of the foliage unlocks the panorama.
     makePortable(frame, forest, target => {
       if (!target || target === ridge || target === forest.parentElement ||
           target.querySelector('.forest-floating-layer')) return null;
@@ -123,6 +195,9 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
       target.append(secondForest);
       return secondForest;
     }, async () => {
+      showPanorama(forest, mountains, picking).catch(error => {
+        if (!signal.aborted) console.error('摘桃山景加载失败', error);
+      });
       await party.enter(secondForest);
       partyReady = true;
       enableMerge();
