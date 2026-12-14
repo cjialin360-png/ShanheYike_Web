@@ -1,5 +1,31 @@
 import mapImagePath from './assets/journey-map.png';
+import sideScrollPath from './assets/map-side-scroll.png';
 import { MAP_LOCATIONS } from './map-data.js';
+
+function mountSideScrolls(mapStage) {
+  const stack = document.createElement('div');
+  stack.className = 'map-side-scrolls';
+  stack.setAttribute('aria-hidden', 'true');
+  stack.style.setProperty('--roller-image', `url("${sideScrollPath}")`);
+
+  // Angle and visible length as a percentage of the right margin.
+  const positions = [[-5, 72], [3, 61], [-2, 79], [5, 65], [-4, 74]];
+  positions.forEach(([angle, peek], index) => {
+    const row = document.createElement('div');
+    row.className = 'map-side-scroll';
+    row.style.setProperty('--tilt', `${angle}deg`);
+    row.style.setProperty('--peek', `${peek}%`);
+    row.style.setProperty('--delay', `${300 + index * 105}ms`);
+    row.append(document.createElement('span'));
+    stack.append(row);
+  });
+
+  const rollers = new Image();
+  rollers.src = sideScrollPath;
+  rollers.decode().then(() => mapStage.append(stack)).catch((error) => {
+    console.error('侧边卷轴加载失败', error);
+  });
+}
 
 function addSection(parent, title, text) {
   const section = document.createElement('section');
@@ -40,6 +66,7 @@ export function mountMap(game, { onEnterStory }) {
   image.alt = '西游记横向地图卷轴';
   image.draggable = false;
   mapStage.append(image);
+  mountSideScrolls(mapStage);
 
   const modal = document.createElement('div');
   modal.className = 'map-modal-layer';

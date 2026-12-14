@@ -45,6 +45,7 @@ body {
   z-index: 1;
   width: min(100vw, calc((100vh - 2cm) * 1.77683316));
   aspect-ratio: 1672 / 941;
+  overflow: visible;
   background: transparent;
   visibility: hidden;
   opacity: 1;
@@ -76,6 +77,93 @@ body {
   object-fit: contain;
   user-select: none;
   pointer-events: none;
+}
+
+/* The map's right shaft ends at 88.1% of its centered PNG. */
+.map-side-scrolls {
+  position: absolute;
+  top: 15%;
+  right: calc(50% - 50vw);
+  width: min(calc(50vw - 38.6%), 26%);
+  height: 70%;
+  container-type: size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.map-stage:not(.is-ready) .map-side-scrolls,
+.map-stage.is-hidden .map-side-scrolls {
+  display: none;
+}
+
+.map-side-scroll {
+  position: relative;
+  left: calc(100% - var(--peek));
+  flex: none;
+  width: 64cqh;
+  aspect-ratio: 424 / 66;
+  transform: rotate(var(--tilt));
+  transform-origin: left center;
+  animation: side-scroll-arrive 460ms cubic-bezier(.2, .75, .25, 1) var(--delay) backwards;
+}
+
+/* Show just the double roller at (623, 438) in the 1671 × 941 original. */
+.map-side-scroll > span {
+  --crop: 49.96% 50.057% / 394.104% 1425.758% no-repeat;
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--roller-image) var(--crop);
+  transform-origin: left center;
+  filter: drop-shadow(0 .45cqh .35cqh rgb(85 48 17 / 18%));
+  transition: transform 350ms cubic-bezier(.2, .75, .25, 1), filter 350ms ease;
+}
+
+@keyframes side-scroll-arrive {
+  from { translate: 0 -135%; opacity: 0; }
+  to { translate: 0 0; opacity: 1; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .map-side-scroll {
+    pointer-events: auto;
+  }
+
+  .map-side-scroll:hover > span {
+    transform: translate(max(-11cqw, -5cqh, -40px), -.65cqh) perspective(850px) rotateY(5deg) scale(1.06);
+    filter: drop-shadow(0 1cqh .7cqh rgb(85 48 17 / 28%));
+  }
+
+  .map-side-scroll:hover > span::after {
+    content: '';
+    display: block;
+    height: 100%;
+    background: linear-gradient(110deg, transparent 42%, rgb(255 232 159 / 32%) 48%,
+      rgb(255 252 220 / 62%) 50%, transparent 58%) 0 0 / 250% 100% no-repeat;
+    mask: var(--roller-image) var(--crop);
+    animation: side-scroll-glint 620ms ease-out;
+  }
+}
+
+@keyframes side-scroll-glint {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-side-scroll,
+  .map-side-scroll:hover > span::after {
+    animation: none;
+  }
+
+  .map-side-scroll > span,
+  .map-side-scroll:hover > span {
+    transform: none;
+    transition: none;
+  }
 }
 
 .map-hotspot {
