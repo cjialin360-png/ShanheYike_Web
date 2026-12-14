@@ -28,7 +28,7 @@
   /* Overlap adjoining edges by one pixel during fractional-width slides. */
   left: -0.5px;
   width: calc(100% + 1px);
-  object-fit: cover;
+  object-fit: fill;
 }
 
 .peach-controls {
@@ -90,6 +90,12 @@
 .cave-far {
   z-index: 2;
   transform-origin: 64% 73%;
+}
+
+/* The valley's continuation covers the top 1182 of the cave's 1232
+   matching rows. Align those rows across the two papers after zoom-out. */
+.second-forest > .cave-far {
+  height: calc(100% * 1232 / 1182);
 }
 
 .cave-near {

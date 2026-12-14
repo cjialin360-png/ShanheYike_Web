@@ -19,7 +19,7 @@ function picture(src, className) {
   return image;
 }
 
-function preparePeachPanorama(signal) {
+function preparePeachPanorama(signal, onLastPanelChange) {
   const track = document.createElement('div');
   track.className = 'peach-track';
   const panels = [leftLandscape, middleLandscape, rightLandscape].map((src, index) => {
@@ -55,6 +55,7 @@ function preparePeachPanorama(signal) {
     const next = current + direction;
     if (sliding || !panels[next]) return;
     sliding = true;
+    if (current === panels.length - 1) onLastPanelChange(false);
     // Move both panels together inside the same clipped artwork.
     panels[next].style.left = `${direction * 100}%`;
     panels[next].hidden = false;
@@ -72,6 +73,7 @@ function preparePeachPanorama(signal) {
     left.hidden = current === 0;
     right.hidden = current === panels.length - 1;
     sliding = false;
+    if (current === panels.length - 1) onLastPanelChange(true);
   }
 
   return async (forest, mountains, picking) => {
@@ -90,6 +92,7 @@ function preparePeachPanorama(signal) {
 export function mountCaveScene(ridge, forest, arrow, zoomOut) {
   const controller = new AbortController();
   const { signal } = controller;
+  const stage = document.querySelector('.scroll-stage');
   const original = ridge.querySelector('.topic-image');
   const mountains = picture(mountainsUrl, 'forest-mountains');
   const far = picture(farUrl, 'cave-far');
@@ -106,8 +109,31 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
   let secondForest;
   let partyReady = false;
   let caveReady = false;
+  let valleyReady = false;
+  let lastPanelReady = false;
+  let aligned = false;
   const animations = new Set();
   let hotspot;
+
+  function checkAlignment() {
+    if (!valleyReady || signal.aborted) return;
+    // Suspend readiness while dragging. Releasing in place is not a new match.
+    if (document.querySelector('.artwork.is-dragging')) {
+      stage.classList.remove('is-valley-aligned');
+      return;
+    }
+    const leftSlot = Number(secondForest.closest('.scroll')?.dataset.slot);
+    const rightSlot = Number(forest.closest('.scroll')?.dataset.slot);
+    const ready = lastPanelReady && rightSlot === leftSlot + 1;
+    stage.classList.toggle('is-valley-aligned', ready);
+    if (aligned === ready) return;
+    aligned = ready;
+    if (ready) {
+      stage.dispatchEvent(new CustomEvent('valley-aligned', {
+        bubbles: true, detail: { leftSlot, rightSlot },
+      }));
+    }
+  }
 
   function animate(element, frames, duration) {
     const animation = element.animate(frames, {
@@ -160,7 +186,10 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
 
   next(advance, async () => {
     advance.remove();
-    const showPanorama = preparePeachPanorama(signal);
+    const showPanorama = preparePeachPanorama(signal, ready => {
+      lastPanelReady = ready;
+      checkAlignment();
+    });
     await party.leave();
     if (signal.aborted) return;
     forest.append(picking);
@@ -273,7 +302,19 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
       ], 1050),
       party.valley(),
     ]);
+    if (signal.aborted) return;
     near.remove();
+    valleyReady = true;
+    // A drag, drop or reset reparents artwork nodes directly under .paper.
+    const observer = new MutationObserver(checkAlignment);
+    for (const paper of stage.querySelectorAll('.paper')) {
+      observer.observe(paper, { childList: true });
+    }
+    signal.addEventListener('abort', () => {
+      observer.disconnect();
+      stage.classList.remove('is-valley-aligned');
+    }, { once: true });
+    checkAlignment();
   });
 
   function makePortable(layer, home, destination, onDrop) {
