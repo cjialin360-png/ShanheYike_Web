@@ -8,6 +8,7 @@ import rightLandscape from './assets/peach-landscape-right.png';
 import leftArrow from './assets/forest-left.png';
 import rightArrow from './assets/forest-right.png';
 import { createTravellers } from './travellers.js';
+import { mountMaidenEncounter } from './maiden-encounter.js';
 import './cave-scene.css';
 
 function picture(src, className) {
@@ -286,6 +287,7 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
 
   next(zoomOut, async () => {
     zoomOut.remove();
+    mountMaidenEncounter(stage, forest, signal);
     // Use a fresh node so the previous zoom animation cannot override this one.
     const valley = picture(farUrl, 'cave-far');
     await valley.decode();
