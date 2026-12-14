@@ -4,10 +4,12 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import boundScroll from './assets/bound-scroll-3d.glb';
 import boundScrollImage from './assets/bound-double-scroll.png';
 import journeyMap from './assets/journey-map.png';
+import { writeOpeningTitle } from './opening-title.js';
 
 const DROP_DURATION = 1300;
 const ALIGN_DURATION = 720;
 const UNTIE_DURATION = 650;
+const TITLE_HOLD = 1000;
 const UNROLL_DURATION = 3600;
 const MAP_REVEAL_EDGE = 0.38;
 
@@ -241,6 +243,10 @@ export function mountOpening(game, { onComplete }) {
       modelRoot.rotation.y = Math.sin(progress * Math.PI) * 0.08;
       modelRoot.rotation.z = Math.sin(progress * Math.PI) * 0.035;
     });
+    phase = 'writing';
+    await writeOpeningTitle(stage);
+    await wait(TITLE_HOLD);
+
     modelRoot.visible = false;
     shafts.style.opacity = '1';
     phase = 'unrolling';
