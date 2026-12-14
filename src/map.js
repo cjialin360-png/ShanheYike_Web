@@ -1,25 +1,52 @@
 import mapImagePath from './assets/journey-map.png';
 import sideScrollPath from './assets/map-side-scroll.png';
-import { MAP_LOCATIONS } from './map-data.js';
+import { MAP_LOCATIONS, SIDE_SCROLLS } from './map-data.js';
+import { makeScrollTitle } from './scroll-title.js';
 
-function mountSideScrolls(mapStage) {
+function mountSideScrolls(mapStage, onSelect) {
   const stack = document.createElement('div');
   stack.className = 'map-side-scrolls';
-  stack.setAttribute('aria-hidden', 'true');
   stack.style.setProperty('--roller-image', `url("${sideScrollPath}")`);
 
-  // Angle and visible length as a percentage of the right margin.
-  const positions = [[-5, 72], [3, 61], [-2, 79], [5, 65], [-4, 74]];
-  positions.forEach(([angle, peek], index) => {
-    const row = document.createElement('div');
+  let preview = null;
+  function selectPreview(row) {
+    preview?.classList.remove('is-preview');
+    preview = row;
+    preview?.classList.add('is-preview');
+  }
+
+  SIDE_SCROLLS.forEach(({ id, title, angle, peek }, index) => {
+    const location = MAP_LOCATIONS.find((place) => place.id === id);
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.setAttribute('aria-label', `${title}，${location.name}`);
     row.className = 'map-side-scroll';
     row.style.setProperty('--tilt', `${angle}deg`);
-    row.style.setProperty('--peek', `${peek}%`);
+    row.style.setProperty('--peek', `${peek}cqw`);
     row.style.setProperty('--delay', `${300 + index * 105}ms`);
-    row.append(document.createElement('span'));
+    row.append(document.createElement('span'), makeScrollTitle(id, title));
+    row.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'mouse') selectPreview(row);
+    });
+    row.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'mouse' && preview === row) selectPreview(null);
+    });
+    row.addEventListener('click', (event) => {
+      const touch = event.pointerType === 'touch' || (event.detail && matchMedia('(hover: none)').matches);
+      if (touch && preview !== row) {
+        selectPreview(row);
+        return;
+      }
+      selectPreview(null);
+      onSelect(location, row);
+    });
     stack.append(row);
   });
 
+  mapStage.addEventListener('pointerdown', (event) => {
+    if (!stack.contains(event.target)) selectPreview(null);
+  });
+  document.fonts.load('100px "Zhi Mang Xing"', SIDE_SCROLLS[0].title).catch(() => {});
   const rollers = new Image();
   rollers.src = sideScrollPath;
   rollers.decode().then(() => mapStage.append(stack)).catch((error) => {
@@ -66,7 +93,10 @@ export function mountMap(game, { onEnterStory }) {
   image.alt = '西游记横向地图卷轴';
   image.draggable = false;
   mapStage.append(image);
-  mountSideScrolls(mapStage);
+  mountSideScrolls(mapStage, (location, button) => {
+    if (location.storyEntry?.available) onEnterStory(location);
+    else showLocation(location, button);
+  });
 
   const modal = document.createElement('div');
   modal.className = 'map-modal-layer';

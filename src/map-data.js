@@ -52,6 +52,14 @@ const placeMarks = [
   ['ling-shan', '灵山', 1342, 259, 38, 75],
 ];
 
+export const SIDE_SCROLLS = [
+  { id: 'white-tiger-ridge', title: '三打白骨精', angle: -5, peek: 72 },
+  { id: 'chechi-guo', title: '斗法车迟国', angle: 3, peek: 61 },
+  { id: 'tongtian-he', title: '智渡通天河', angle: -2, peek: 79 },
+  { id: 'huoyan-shan', title: '三借芭蕉扇', angle: 5, peek: 65 },
+  { id: 'shituo-ling', title: '大战狮驼岭', angle: -4, peek: 74 },
+];
+
 const storyEntryIds = new Set([
   'white-tiger-ridge',
   'pingding-shan',

@@ -79,6 +79,12 @@ body {
   pointer-events: none;
 }
 
+@font-face {
+  font-family: "Zhi Mang Xing";
+  src: url("./assets/zhi-mang-xing-titles.woff2") format("woff2");
+  font-display: swap;
+}
+
 /* The map's right shaft ends at 88.1% of its centered PNG. */
 .map-side-scrolls {
   position: absolute;
@@ -90,7 +96,7 @@ body {
   display: flex;
   flex-direction: column;
   justify-content: space-around;
-  overflow: clip;
+  overflow: visible;
   pointer-events: none;
 }
 
@@ -100,9 +106,18 @@ body {
 }
 
 .map-side-scroll {
+  --pull: min(11cqw, 5cqh, 40px);
   position: relative;
   left: calc(100% - var(--peek));
   flex: none;
+  display: block;
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
   width: 64cqh;
   aspect-ratio: 424 / 66;
   transform: rotate(var(--tilt));
@@ -127,25 +142,74 @@ body {
   to { translate: 0 0; opacity: 1; }
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .map-side-scroll {
-    pointer-events: auto;
-  }
+.map-side-scroll:is(.is-preview, :focus-visible) > span {
+  transform: translate(calc(-1 * var(--pull)), -.65cqh) rotate(calc(-1 * var(--tilt)))
+    perspective(850px) rotateY(5deg) scale(1.06);
+  filter: drop-shadow(0 1cqh .7cqh rgb(85 48 17 / 28%));
+}
 
-  .map-side-scroll:hover > span {
-    transform: translate(max(-11cqw, -5cqh, -40px), -.65cqh) perspective(850px) rotateY(5deg) scale(1.06);
-    filter: drop-shadow(0 1cqh .7cqh rgb(85 48 17 / 28%));
-  }
+.map-side-scroll:is(.is-preview, :focus-visible) > span::after {
+  content: '';
+  display: block;
+  height: 100%;
+  background: linear-gradient(110deg, transparent 42%, rgb(255 232 159 / 32%) 48%,
+    rgb(255 252 220 / 62%) 50%, transparent 58%) 0 0 / 250% 100% no-repeat;
+  mask: var(--roller-image) var(--crop);
+  animation: side-scroll-glint 620ms ease-out;
+}
 
-  .map-side-scroll:hover > span::after {
-    content: '';
-    display: block;
-    height: 100%;
-    background: linear-gradient(110deg, transparent 42%, rgb(255 232 159 / 32%) 48%,
-      rgb(255 252 220 / 62%) 50%, transparent 58%) 0 0 / 250% 100% no-repeat;
-    mask: var(--roller-image) var(--crop);
-    animation: side-scroll-glint 620ms ease-out;
-  }
+.scroll-title {
+  --ink-width: min(55cqw, 24cqh);
+  position: absolute;
+  bottom: calc(100% + 1.55cqh);
+  left: calc((var(--peek) - var(--ink-width) - var(--pull)) / 2);
+  width: var(--ink-width);
+  overflow: visible;
+  pointer-events: none;
+  transform-origin: left bottom;
+  transform: rotate(calc(-1 * var(--tilt)));
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.scroll-title text {
+  font: 100px "Zhi Mang Xing", "STXingkai", "华文行楷", "KaiTi", serif;
+  fill: #29211b;
+}
+
+.scroll-title path {
+  stroke: white;
+  stroke-width: 27;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+
+.scroll-title rect {
+  fill: white;
+}
+
+/* Keep the current ink on the page until the title has faded out. */
+.scroll-title :is(path, rect) {
+  opacity: 0;
+  transition: opacity 0s 150ms, stroke-dashoffset 0s 150ms;
+}
+
+.map-side-scroll:is(.is-preview, :focus-visible) .scroll-title {
+  opacity: 1;
+}
+
+.map-side-scroll:is(.is-preview, :focus-visible) .scroll-title path {
+  opacity: 1;
+  stroke-dashoffset: 0;
+  transition: opacity 20ms var(--ink-delay), stroke-dashoffset 245ms ease-in-out var(--ink-delay);
+}
+
+.map-side-scroll:is(.is-preview, :focus-visible) .scroll-title rect {
+  opacity: 1;
+  transition: opacity 65ms ease-out calc(var(--ink-delay) + 200ms);
 }
 
 @keyframes side-scroll-glint {
@@ -155,12 +219,14 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .map-side-scroll,
-  .map-side-scroll:hover > span::after {
+  .map-side-scroll:is(.is-preview, :focus-visible) > span::after {
     animation: none;
   }
 
+  .scroll-title :is(path, rect),
+  .map-side-scroll:is(.is-preview, :focus-visible) .scroll-title :is(path, rect),
   .map-side-scroll > span,
-  .map-side-scroll:hover > span {
+  .map-side-scroll:is(.is-preview, :focus-visible) > span {
     transform: none;
     transition: none;
   }
