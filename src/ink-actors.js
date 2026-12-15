@@ -10,7 +10,7 @@ import mist from './assets/valley-mist.png';
 
 // Coordinates are registered to the original ink sheets. Each pose has a
 // ground contact, a reference height and optional independently pivoted parts.
-function pose(sheet, box, contact, outline, joints = {}) {
+export function pose(sheet, box, contact, outline, joints = {}) {
   const [x, y, w, h] = box;
   const [foot, ground, size] = contact;
   const base = document.createElement('canvas');
@@ -57,7 +57,29 @@ function pose(sheet, box, contact, outline, joints = {}) {
       if (name !== 'head' || !motion.face) c.drawImage(part, x - px, y - py);
       c.restore();
     }
-    c.drawImage(base, x, y);
+    if (motion.walk) {
+      // Keep the upper robe joined at the hips while the two hems alternate.
+      const [hip, split, phase, left = x, right = x + w] = motion.walk;
+      const legHeight = y + h - hip;
+      c.drawImage(base, 0, 0, w, hip - y, x, y, w, hip - y);
+      // The staff, when present, stays straight down to its tip.
+      if (left > x) c.drawImage(base, 0, hip - y, left - x, legHeight, x, hip, left - x, legHeight);
+      if (right < x + w) {
+        const width = x + w - right;
+        c.drawImage(base, right - x, hip - y, width, legHeight, right, hip, width, legHeight);
+      }
+      for (const side of [-1, 1]) {
+        const edge = side < 0 ? left : split;
+        const width = side < 0 ? split - left : right - split;
+        c.save();
+        c.translate(edge, hip);
+        c.transform(1, 0, side * phase * .24, 1 - Math.max(0, side * phase) * .085, 0, 0);
+        c.drawImage(base, edge - x, hip - y - 1, width, legHeight + 1, 0, -1, width, legHeight + 1);
+        c.restore();
+      }
+    } else {
+      c.drawImage(base, x, y);
+    }
     if (joints.head && (motion.face || motion.blink)) {
       const [hx, hy] = joints.head;
       c.translate(hx, hy);

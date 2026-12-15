@@ -135,6 +135,15 @@
   z-index: 15;
 }
 
+.valley-extension {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 6;
+}
+
 @keyframes cloud-drift {
   from { transform: translate(-1%, -2%); }
   to { transform: translate(1%, 3%); }

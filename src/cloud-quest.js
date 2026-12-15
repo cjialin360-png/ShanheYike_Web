@@ -8,6 +8,7 @@ import downUrl from './assets/white-bone-down.png';
 import { mountMaidenEncounter } from './maiden-encounter.js';
 import { loadCast } from './ink-actors.js';
 import { paintDeparture, paintStrike } from './first-strike.js';
+import { prepareReunion, paintReunion, reunionDuration } from './reunion.js';
 
 const width = 591;
 const height = 1182;
@@ -37,8 +38,9 @@ function surface(host, label, first = host, last = host) {
   const b = last.getBoundingClientRect();
   const span = (b.right - a.left) / a.width * width;
   const origin = (b.left - a.left) / a.width * width;
-  canvas.width = Math.round(span * 1.5);
-  canvas.height = height * 1.5;
+  const density = span > width * 3 ? Math.min(1.5, Math.max(.7, a.width * devicePixelRatio / width)) : 1.5;
+  canvas.width = Math.round(span * density);
+  canvas.height = Math.round(height * density);
   Object.assign(canvas.style, {
     left: (a.left - box.left) / box.width * 100 + '%',
     top: (a.top - box.top) / box.height * 100 + '%',
@@ -198,7 +200,26 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
       if (part === 'strike') {
         drawing = surface(stage, '悟空火眼识妖，白骨精化作云烟消散', party, forest);
         stage.classList.add('is-striking');
-        run(25, (ctx, t, origin) => paintStrike(ctx, art, t, origin), () => {
+        const papers = [...stage.querySelectorAll('.scroll > .paper')];
+        const slot = papers.indexOf(party.closest('.paper'));
+        // Decode just the two needed panels during the strike. Keep the last
+        // frame on its original papers until both extensions are ready.
+        const [ending] = await Promise.all([
+          prepareReunion(papers, slot),
+          new Promise(resolve => run(25, (ctx, t, origin) => paintStrike(ctx, art, t, origin), resolve)),
+        ]);
+        if (signal.aborted || generation !== id) return;
+        stage.dataset.story = 'unfolding';
+        await ending.reveal();
+        if (signal.aborted || generation !== id) return;
+        drawing.canvas.remove();
+        drawing = surface(stage, '沙僧扶师，八戒进言，悟空跪拜赔礼、献桃', papers[0], papers[3]);
+        const first = papers[0].getBoundingClientRect();
+        const edges = papers.map(p => (p.getBoundingClientRect().left - first.left) * width / first.width);
+        stage.dataset.story = 'reunion';
+        run(reunionDuration, (ctx, t) => paintReunion(ctx, art, ending.cast, t, edges, slot), () => {
+          drawing.canvas.remove();
+          drawing = null;
           stage.dataset.story = 'held';
         });
         return;
@@ -282,6 +303,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
     release({ type: 'blur' });
     drawing?.canvas.remove();
     drawing = null;
+    for (const panel of stage.querySelectorAll('.valley-extension')) panel.remove();
     stage.inert = false;
     stage.classList.remove('is-striking', 'is-valley-aligned');
     delete stage.dataset.story;

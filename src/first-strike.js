@@ -300,3 +300,5 @@ export function paintStrike(c, a, t, origin) {
   c.restore();
   monkeyReturn(c, a, t, origin);
 }
+
+export { step, pulse, mix, halo, mist };
