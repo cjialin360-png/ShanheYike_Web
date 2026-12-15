@@ -16,15 +16,20 @@
   animation: guide-inward 6s ease-out infinite;
 }
 
-/* Three inward pulses, then hold the small ring for the other three seconds.
-   Return to the large size only while invisible. */
+/* Cut the third pulse at three seconds and leave the next three blank. */
 @keyframes guide-inward {
   0%, 16.667%, 33.333% { transform: scale(2); opacity: 0; }
   1.5%, 18.167%, 34.833% { opacity: 1; }
-  14%, 30.667%, 50%, 100% { transform: scale(1); opacity: 1; }
-  16.5%, 33.167% { transform: scale(1); opacity: 0; }
+  14%, 30.667% { transform: scale(1); opacity: 1; }
+  47.333% { transform: scale(1); opacity: 1; animation-timing-function: step-end; }
+  16.5%, 33.167%, 50%, 100% { transform: scale(1); opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .action-guide::before { animation: none; }
+  .action-guide::before { animation: guide-static 6s step-end infinite; }
+
+  @keyframes guide-static {
+    0% { opacity: 1; }
+    50%, 100% { opacity: 0; }
+  }
 }
