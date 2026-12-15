@@ -9,6 +9,7 @@ import leftArrow from './assets/forest-left.png';
 import rightArrow from './assets/forest-right.png';
 import { createTravellers } from './travellers.js';
 import { mountCloudQuest } from './cloud-quest.js';
+import { guide, guideFoliage } from './action-guide.js';
 import './cave-scene.css';
 
 function picture(src, className) {
@@ -88,7 +89,7 @@ function preparePeachPanorama(signal, onChange) {
   }
 
   return {
-    mount, panels,
+    mount, panels, left, right,
     get index() { return sliding ? -1 : current; },
   };
 }
@@ -130,6 +131,7 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
 
   function next(button, action) {
     button.addEventListener('click', async () => {
+      guide();
       button.disabled = true;
       try {
         await action();
@@ -138,6 +140,7 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
         if (signal.aborted) return;
         console.error('山洞场景加载失败', error);
         button.disabled = false;
+        if (button.isConnected) guide(button);
       }
     }, { signal });
   }
@@ -150,12 +153,14 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
     hotspot.addEventListener('pointerdown', event => event.stopPropagation());
     ridge.append(hotspot);
     next(hotspot, action);
+    if (frame.classList.contains('is-portable') || partyReady) guide(hotspot, { size: 64 });
   }
 
   const advance = arrow.cloneNode(true);
   advance.setAttribute('aria-label', '师徒三人向前走，悟空摘桃');
   advance.addEventListener('pointerdown', event => event.stopPropagation());
   forest.append(arrow);
+  guide(arrow);
   next(arrow, async () => {
     await Promise.all([mountains.decode(), party.ready()]);
     if (signal.aborted) return;
@@ -166,7 +171,10 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
       { transform: 'translateX(0)', maskPosition: '0% 0' },
     ], 1050);
     await party.enter();
-    if (!signal.aborted) forest.append(advance);
+    if (!signal.aborted) {
+      forest.append(advance);
+      guide(advance);
+    }
   });
 
   next(advance, async () => {
@@ -213,6 +221,7 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
       partyReady = true;
       enableMerge();
     });
+    enableMerge();
   });
 
   async function revealCave() {
@@ -255,14 +264,29 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
 
   // The mountain zoom and the second forest entrance may finish in either order.
   function enableMerge() {
-    if (signal.aborted || !partyReady || !caveReady) return;
+    if (signal.aborted) return;
+    // Both branches are playable independently. Wait for the end of
+    // picking or the party's entrance before pointing at the missing step.
+    if (!partyReady && !frame.classList.contains('is-portable')) return;
+    if (!caveReady) {
+      if (!hotspot.disabled) guide(hotspot, { size: 64 });
+      return;
+    }
+    if (!partyReady) return guideFoliage(frame, stage);
     near.alt = '把山洞拖到有师徒三人的丛林画心上';
+    guide(near, {
+      x: .19, y: .14, size: 70,
+      drop: () => ({ target: secondForest, y: .61, size: 72 }),
+    });
     makePortable(near, ridge,
       target => target === secondForest.parentElement ? secondForest : null,
       async () => {
         near.alt = '';
         await party.emerge(secondForest);
-        if (!signal.aborted) secondForest.append(zoomOut);
+        if (!signal.aborted) {
+          secondForest.append(zoomOut);
+          guide(zoomOut);
+        }
       });
   }
 
@@ -325,6 +349,7 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
       const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.artwork');
       const host = destination(target);
       if (!host) return;
+      guide();
       layer.classList.remove('is-portable');
       layer.removeEventListener('pointerdown', grab);
       host.append(layer);

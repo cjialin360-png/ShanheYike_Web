@@ -21,6 +21,7 @@ import { mountMap } from './map.js';
 import { startDrag, updateDrag, finishDrag } from './interaction.js';
 import { mountOpening } from './opening.js';
 import { mountCaveScene } from './cave-scene.js';
+import { guide, guideFoliage, restartGuide } from './action-guide.js';
 
 const DESIGN_WIDTH = 1671;
 const DESIGN_HEIGHT = 941;
@@ -52,6 +53,7 @@ const storyAssetsReady = Promise.all([
 
 async function enterStory(location) {
   if (!location.storyEntry?.available) return;
+  guide();
 
   if (entranceComplete) {
     mapView.hide();
@@ -206,8 +208,10 @@ function mountForestZoom() {
   iconWindow.append(icon);
   button.append(iconWindow);
   artwork.append(button);
+  guide(button);
 
   button.addEventListener('click', async () => {
+    guide();
     button.remove();
     composition.classList.add('is-entering');
     await wait(900);
@@ -221,6 +225,8 @@ function mountForestZoom() {
         if (runToken === forestRunToken && composition.isConnected) {
           composition.classList.add('is-characters-gone');
         }
+      }).finally(() => {
+        if (runToken === forestRunToken && !boneFlow.forest) guideFoliage(frame, stage);
       });
     }, { once: true });
     try {
@@ -236,8 +242,10 @@ function showWhiteBoneUpControl(artwork, boneFlow, runToken) {
   if (artwork.querySelector('.bone-up-control')) return;
   const control = makeBoneControl('bone-up-control', whiteBoneUp, '向上切换到白骨精场景');
   artwork.append(control);
+  guide(control);
   control.addEventListener('click', () => {
     if (boneFlow.busy || !artwork.isConnected) return;
+    guide();
     control.remove();
     boneFlow.busy = true;
     playWhiteBoneScene(artwork, () => {
@@ -382,7 +390,9 @@ async function playWhiteBoneScene(artwork, onReturn, runToken) {
 
   const down = makeBoneControl('bone-down-control', whiteBoneDown, '向下返回白虎岭');
   artwork.append(down);
+  guide(down);
   down.addEventListener('click', async () => {
+    guide();
     down.remove();
     artwork.classList.add('is-bone-returning');
     scene.classList.add('is-returning');
@@ -684,12 +694,14 @@ window.addEventListener('pointercancel', () => {
 
 document.querySelector('#reset').addEventListener('click', () => {
   if (!entranceComplete) return;
+  restartGuide();
   finishDrag(state, scrollNodes, true);
   resetState(state);
   render();
 });
 
 document.querySelector('#return-map').addEventListener('click', () => {
+  guide();
   resetForestZoom();
   game.classList.remove('is-scroll-active');
   stage.classList.add('is-closed');

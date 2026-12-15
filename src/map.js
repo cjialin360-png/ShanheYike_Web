@@ -2,6 +2,7 @@ import mapImagePath from './assets/journey-map.png';
 import sideScrollPath from './assets/map-side-scroll.png';
 import { MAP_LOCATIONS, SIDE_SCROLLS } from './map-data.js';
 import { makeScrollTitle } from './scroll-title.js';
+import { guide } from './action-guide.js';
 
 function mountSideScrolls(mapStage, onSelect) {
   const stack = document.createElement('div');
@@ -21,6 +22,7 @@ function mountSideScrolls(mapStage, onSelect) {
     row.type = 'button';
     row.setAttribute('aria-label', `${title}，${location.name}`);
     row.className = 'map-side-scroll';
+    if (location.storyEntry?.available) row.dataset.playable = '';
     row.style.setProperty('--tilt', `${angle}deg`);
     row.style.setProperty('--peek', `${peek}cqw`);
     row.style.setProperty('--delay', `${300 + index * 105}ms`);
@@ -52,6 +54,7 @@ function mountSideScrolls(mapStage, onSelect) {
   rollers.decode().then(() => mapStage.append(stack)).catch((error) => {
     console.error('侧边卷轴加载失败', error);
   });
+  return stack;
 }
 
 function addSection(parent, title, text) {
@@ -76,7 +79,7 @@ export function mountMap(game, { onEnterStory }) {
   image.alt = '西游记横向地图卷轴';
   image.draggable = false;
   mapStage.append(image);
-  mountSideScrolls(mapStage, (location, button) => {
+  const sideScrolls = mountSideScrolls(mapStage, (location, button) => {
     if (location.storyEntry?.available) onEnterStory(location);
     else showLocation(location, button);
   });
@@ -113,20 +116,27 @@ export function mountMap(game, { onEnterStory }) {
   sections.className = 'map-modal-sections';
   const actions = document.createElement('div');
   actions.className = 'map-modal-actions';
-  content.append(sections, actions);
+  content.append(sections);
   actions.append(chapter);
-  dialog.append(header, content);
+  // Keep the action and its guide visible even when the text must scroll.
+  dialog.append(header, content, actions);
   modal.append(dialog);
   game.append(mapStage, modal);
 
   let focusedHotspot = null;
   let storyButton = null;
 
+  function guideMap() {
+    // The rest of this roller extends beyond the right edge of the viewport.
+    guide(sideScrolls.querySelector('[data-playable]'), { x: .12, y: .68, size: 55 });
+  }
+
   function hideModal(restoreFocus = true) {
     modal.hidden = true;
     if (restoreFocus && focusedHotspot?.isConnected) focusedHotspot.focus();
     focusedHotspot = null;
     storyButton = null;
+    if (restoreFocus) guideMap();
   }
 
   function showLocation(location, hotspotButton) {
@@ -155,6 +165,7 @@ export function mountMap(game, { onEnterStory }) {
     modal.hidden = false;
     content.scrollTop = 0;
     closeButton.focus();
+    guide(storyButton || closeButton);
   }
 
   MAP_LOCATIONS.forEach((location) => {
@@ -187,6 +198,7 @@ export function mountMap(game, { onEnterStory }) {
     },
     show() {
       mapStage.classList.remove('is-hidden');
+      guideMap();
     },
   };
 }

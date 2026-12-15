@@ -5,6 +5,7 @@ import boundScroll from './assets/bound-scroll-3d.glb';
 import boundScrollImage from './assets/bound-double-scroll.png';
 import journeyMap from './assets/journey-map.png';
 import { writeOpeningTitle } from './opening-title.js';
+import { guide } from './action-guide.js';
 
 const DROP_DURATION = 1300;
 const ALIGN_DURATION = 720;
@@ -224,6 +225,7 @@ export function mountOpening(game, { onComplete }) {
 
   async function startOpening() {
     if (phase !== 'idle' || openStarted) return;
+    guide();
     openStarted = true;
     phase = 'aligning';
     stage.classList.remove('is-dropping');
@@ -287,6 +289,7 @@ export function mountOpening(game, { onComplete }) {
         phase = 'idle';
         stage.classList.remove('is-dropping');
         stage.classList.add('is-landed');
+        guide(canvas, { size: 76 });
       }
     } else if (phase === 'idle' && pointerId === null) {
       modelRoot.rotation.y += velocityY * delta * 8;

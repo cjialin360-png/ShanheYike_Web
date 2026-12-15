@@ -9,6 +9,7 @@ import { mountMaidenEncounter } from './maiden-encounter.js';
 import { loadCast } from './ink-actors.js';
 import { paintDeparture, paintStrike } from './first-strike.js';
 import { prepareReunion, paintReunion, reunionDuration } from './reunion.js';
+import { guide } from './action-guide.js';
 
 const width = 591;
 const height = 1182;
@@ -91,6 +92,36 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
     checkAlignment();
   });
 
+  function guideQuest(leftSlot, rightSlot) {
+    if (turns.length || panorama.index < 0) return guide();
+
+    // If the player went up the ridge first, help them finish the cloud
+    // puzzle there. Otherwise lead them to the maiden before fetching it.
+    if (!flown && (offered || scene !== valley)) {
+      if (panorama.index > 0) return guide(panorama.left);
+      if (scene === valley) return guide(minus);
+      if (scene === ridge) return guide(up);
+      return guide(cloud, {
+        size: 66, x: .4,
+        drop: () => ({ target: forest, y: .86, size: 66 }),
+      });
+    }
+    if (scene === sky) return guide(down);
+    if (scene === ridge) return guide(plus);
+    if (panorama.index < 2) return guide(panorama.right);
+
+    // Sliding to the right landscape is only half of the puzzle. Choose
+    // a valid adjacent slot, including when the pair are in reverse order.
+    const reversed = leftSlot === rightSlot + 1;
+    const moveParty = reversed || leftSlot === 3;
+    let slot = leftSlot + 1;
+    if (reversed) slot = rightSlot;
+    else if (moveParty) slot = rightSlot === 0 ? 1 : rightSlot - 1;
+    const source = (moveParty ? party : forest).closest('.artwork');
+    const paper = stage.querySelector('.scroll[data-slot="' + slot + '"] .paper');
+    guide(source, { y: .43, size: 74, drop: () => ({ target: paper, size: 74 }) });
+  }
+
   function checkAlignment() {
     if (signal.aborted) return;
     const leftSlot = Number(party.closest('.scroll')?.dataset.slot);
@@ -101,13 +132,15 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
     if (moving || stage.inert || drag) return;
     const matched = ready && !aligned;
     aligned = ready;
-    if (!ready) return;
-    if (offered && flown) {
+    if (ready && offered && flown) {
       playSequence('strike');
     } else if (!offered && matched) {
+      guide();
       stage.dispatchEvent(new CustomEvent('valley-aligned', {
         bubbles: true, detail: { leftSlot, rightSlot },
       }));
+    } else {
+      guideQuest(leftSlot, rightSlot);
     }
   }
 
@@ -191,6 +224,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
 
   async function playSequence(part, drop) {
     const id = generation;
+    guide();
     stage.inert = true;
     stage.dataset.story = part;
     try {
@@ -234,6 +268,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
         // page change or scroll drop can bring the two landscapes together.
         stage.inert = false;
         delete stage.dataset.story;
+        checkAlignment();
       });
     } catch (error) {
       if (signal.aborted || generation !== id) return;
@@ -297,6 +332,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
 
   function reset() {
     generation++;
+    guide();
     for (const animation of turns) animation.cancel();
     turns = [];
     cancelAnimationFrame(frame);
@@ -310,6 +346,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
     aligned = offered = flown = false;
     picking.hidden = cloud.hidden = false;
     showPage(valley);
+    if (!signal.aborted) checkAlignment();
   }
 
   const observer = new MutationObserver(checkAlignment);

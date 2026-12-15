@@ -344,7 +344,7 @@ body {
 
 .map-modal-content {
   overflow: auto;
-  padding: 18px 20px 22px;
+  padding: 18px 20px 0;
 }
 
 .map-modal-chapter {
@@ -386,6 +386,8 @@ body {
 
 .map-modal-actions {
   display: flex;
+  flex: none;
+  padding: 0 20px 22px;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
@@ -1163,7 +1165,11 @@ body {
   }
 
   .map-modal-content {
-    padding: 12px 14px 16px;
+    padding: 12px 14px 0;
+  }
+
+  .map-modal-actions {
+    padding: 0 14px 16px;
   }
 
   .map-modal-sections {
