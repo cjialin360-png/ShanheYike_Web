@@ -90,9 +90,6 @@ function preparePeachPanorama(signal, onChange) {
   return {
     mount, panels,
     get index() { return sliding ? -1 : current; },
-    async returnToValley() {
-      while (!signal.aborted && current < panels.length - 1) await slide(1);
-    },
   };
 }
 

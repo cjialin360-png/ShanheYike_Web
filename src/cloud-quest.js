@@ -1,7 +1,10 @@
 import skyUrl from './assets/cloud-sea.png';
 import cloudUrl from './assets/valley-mist.png';
-import leftUrl from './assets/forest-left.png';
-import rightUrl from './assets/forest-right.png';
+import ridgeUrl from './assets/white-tiger-ridge.png';
+import minusUrl from './assets/zoom-control.png';
+import plusUrl from './assets/zoom-in.png';
+import upUrl from './assets/white-bone-up.png';
+import downUrl from './assets/white-bone-down.png';
 import { mountMaidenEncounter } from './maiden-encounter.js';
 import { loadCast } from './ink-actors.js';
 import { paintDeparture, paintStrike } from './first-strike.js';
@@ -49,6 +52,16 @@ function surface(host, label, first = host, last = host) {
 }
 
 export function mountCloudQuest(stage, party, forest, panorama, picking, signal) {
+  // Keep the original travellers and landscape together, including the exact
+  // frame where they stopped. Only the outer page changes scale.
+  const valley = document.createElement('div');
+  valley.className = 'valley-page';
+  valley.append(...party.children);
+  const ridge = new Image();
+  ridge.className = 'ridge-page';
+  ridge.alt = '白虎岭';
+  ridge.draggable = false;
+  ridge.src = ridgeUrl;
   const sky = document.createElement('div');
   sky.className = 'cloud-page';
   sky.style.setProperty('--sky', 'url("' + skyUrl + '")');
@@ -56,19 +69,20 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
   sky.append(cloud);
   const controls = document.createElement('div');
   controls.className = 'peach-controls cloud-controls';
-  const back = button('向左返回云海', leftUrl, 'bone-control');
-  const forward = button('向右返回师徒三人', rightUrl, 'bone-control');
-  forward.hidden = true;
-  controls.append(back, forward);
+  const minus = button('缩小山凹，返回白虎岭', minusUrl, 'bone-control');
+  const plus = button('放大山凹，返回师徒三人', plusUrl, 'bone-control');
+  const up = button('向上进入云端', upUrl, 'bone-control');
+  const down = button('向下返回白虎岭', downUrl, 'bone-control');
+  controls.append(minus, plus, up, down);
   controls.addEventListener('pointerdown', e => e.stopPropagation(), { signal });
-  party.append(sky, controls);
+  party.append(ridge, valley, sky, controls);
 
-  let skyOpen = false;
-  let turning = false;
+  let scene = valley;
+  let turns = [];
   let aligned = false;
   let offered = false;
   let flown = false;
-  let drag, drawing, frame, turn, cast;
+  let drag, drawing, frame, cast;
   let generation = 0;
   const maiden = mountMaidenEncounter(stage, panorama.panels[2], signal, () => {
     offered = true;
@@ -79,7 +93,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
     if (signal.aborted) return;
     const leftSlot = Number(party.closest('.scroll')?.dataset.slot);
     const rightSlot = Number(forest.closest('.scroll')?.dataset.slot);
-    const ready = !turning && !skyOpen && panorama.index === 2 && rightSlot === leftSlot + 1;
+    const ready = !turns.length && scene === valley && panorama.index === 2 && rightSlot === leftSlot + 1;
     const moving = !!document.querySelector('.artwork.is-dragging');
     stage.classList.toggle('is-valley-aligned', ready && !moving);
     if (moving || stage.inert || drag) return;
@@ -95,33 +109,64 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
     }
   }
 
-  async function showSky(open) {
-    if (turning || open === skyOpen || drag) return;
-    if (open && !cast) {
+  function showPage(page) {
+    scene = page;
+    valley.hidden = page !== valley;
+    ridge.hidden = page !== ridge;
+    sky.hidden = sky.inert = page !== sky;
+    minus.hidden = page !== valley;
+    plus.hidden = page === valley;
+    up.hidden = page === sky;
+    down.hidden = page !== sky;
+    plus.disabled = page === sky;
+    up.disabled = page === valley;
+    controls.inert = false;
+  }
+
+  async function changePage(next) {
+    if (turns.length || drag || stage.inert || next === scene) return;
+    if (next === sky && !cast) {
       cast = loadCast();
       cast.catch(() => { cast = null; });
     }
-    turning = true;
-    checkAlignment();
-    const from = 'translateX(-100%)';
-    const to = 'translateX(0)';
-    sky.inert = true;
-    turn = sky.animate([{ transform: open ? from : to }, { transform: open ? to : from }], {
-      duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650,
+    const id = generation;
+    const vertical = scene === sky || next === sky;
+    const options = {
+      duration: matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : vertical ? 790 : 960,
+      direction: next === ridge ? 'reverse' : 'normal',
       easing: 'cubic-bezier(.42,0,.18,1)',
-    });
-    try { await turn.finished; } catch { return; }
-    skyOpen = open;
-    sky.classList.toggle('is-open', open);
-    sky.inert = !open;
-    back.hidden = open;
-    forward.hidden = !open;
-    turning = false;
+    };
+    controls.inert = true;
+    sky.inert = true;
+    next.hidden = false;
+    // The sky wipes down from the top, as in the first visit. The valley
+    // opens from the centre of the ridge and closes back into the same spot.
+    turns = vertical ? [
+      sky.animate([{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0)' }], options),
+    ] : [
+      ridge.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.65)' }], options),
+      valley.animate([
+        { transform: 'scale(.04)', opacity: 0 },
+        { opacity: 1, offset: .46 },
+        { transform: 'scale(1)', opacity: 1 },
+      ], options),
+    ];
+    checkAlignment();
+    try { await Promise.all(turns.map(animation => animation.finished)); }
+    catch (error) {
+      if (error.name === 'AbortError') return;
+      throw error;
+    }
+    if (generation !== id || signal.aborted) return;
+    turns = [];
+    showPage(next);
     checkAlignment();
   }
-  sky.inert = true;
-  back.addEventListener('click', () => showSky(true), { signal });
-  forward.addEventListener('click', () => showSky(false), { signal });
+  showPage(valley);
+  minus.addEventListener('click', () => changePage(ridge), { signal });
+  plus.addEventListener('click', () => changePage(valley), { signal });
+  up.addEventListener('click', () => changePage(sky), { signal });
+  down.addEventListener('click', () => changePage(ridge), { signal });
 
   function run(duration, paint, finish) {
     let previous;
@@ -151,7 +196,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
       const art = await cast;
       if (signal.aborted || generation !== id) return;
       if (part === 'strike') {
-        drawing = surface(stage, '悟空火眼识妖，白骨精脱身而逃', party, forest);
+        drawing = surface(stage, '悟空火眼识妖，白骨精化作云烟消散', party, forest);
         stage.classList.add('is-striking');
         run(25, (ctx, t, origin) => paintStrike(ctx, art, t, origin), () => {
           stage.dataset.story = 'held';
@@ -160,15 +205,14 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
       }
       drawing = surface(panorama.panels[0], '悟空捧桃驾云飞走');
       picking.hidden = true;
-      run(5, (ctx, t) => paintDeparture(ctx, art, t, drop), async () => {
+      run(5, (ctx, t) => paintDeparture(ctx, art, t, drop), () => {
         flown = true;
         drawing.canvas.remove();
         drawing = null;
-        await Promise.all([showSky(false), panorama.returnToValley()]);
-        if (signal.aborted || generation !== id) return;
+        // Leave both papers where the player put them. Only a later manual
+        // page change or scroll drop can bring the two landscapes together.
         stage.inert = false;
         delete stage.dataset.story;
-        checkAlignment();
       });
     } catch (error) {
       if (signal.aborted || generation !== id) return;
@@ -206,7 +250,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
 
   cloud.addEventListener('pointerdown', event => {
     event.stopPropagation();
-    if (drag || turning || !skyOpen || !event.isPrimary || event.button !== 0) return;
+    if (drag || turns.length || scene !== sky || !event.isPrimary || event.button !== 0) return;
     event.preventDefault();
     const rect = cloud.getBoundingClientRect();
     drag = { id: event.pointerId, dx: event.clientX - rect.left, dy: event.clientY - rect.top };
@@ -224,7 +268,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
   }
   window.addEventListener('blur', release, { signal });
   cloud.addEventListener('click', e => {
-    if (!e.detail && !drag && !flown && !stage.inert && panorama.index === 0 && skyOpen) {
+    if (!e.detail && !drag && !flown && !stage.inert && panorama.index === 0 && scene === sky) {
       cloud.hidden = true;
       playSequence('departure', { x: 300, y: 1020, w: 440 });
     }
@@ -232,7 +276,8 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
 
   function reset() {
     generation++;
-    turn?.cancel();
+    for (const animation of turns) animation.cancel();
+    turns = [];
     cancelAnimationFrame(frame);
     release({ type: 'blur' });
     drawing?.canvas.remove();
@@ -240,11 +285,9 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
     stage.inert = false;
     stage.classList.remove('is-striking', 'is-valley-aligned');
     delete stage.dataset.story;
-    aligned = offered = flown = skyOpen = turning = false;
-    sky.classList.remove('is-open');
-    sky.inert = true;
-    forward.hidden = true;
-    picking.hidden = cloud.hidden = back.hidden = false;
+    aligned = offered = flown = false;
+    picking.hidden = cloud.hidden = false;
+    showPage(valley);
   }
 
   const observer = new MutationObserver(checkAlignment);
@@ -255,6 +298,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
     reset();
     controls.remove();
     sky.remove();
+    ridge.remove();
     maiden.remove();
   }, { once: true });
   checkAlignment();

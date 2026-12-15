@@ -137,8 +137,7 @@ function witnesses(c, a, t) {
   mist(c, a, 584 - 390 * turn, 892 - 83 * turn, 716, pulse(t, .64, 1.25, 2.14) * .82);
 }
 
-// Ink washes follow the escaping spirit. The same silhouette can be glimpsed
-// for a moment when Wukong looks at the girl.
+// Only Wukong's golden gaze reveals this silhouette.
 function apparition(c, a, x, y, h, opacity, t) {
   if (opacity <= 0) return;
   c.save();
@@ -155,35 +154,40 @@ function maiden(c, a, t) {
   const alert = step(t, 4.37, 5.82);
   const retreat = step(t, 8.48, 10.26);
   const back = step(t, 13.72, 17.48);
-  const fall = step(t, 18.65, 19.85);
-  const drift = step(t, 18.59, 23.12);
+  const dissolve = step(t, 18.54, 18.95);
   const x = 270 - 23 * offer + 49 * retreat + 90 * back;
-  const y = 1038 - 67 * retreat - 51 * back + fall * 101;
+  const y = 1038 - 67 * retreat - 51 * back;
   const glimpse = step(t, 7.48, 8.12) - step(t, 8.66, 9.45);
   apparition(c, a, 362, 485 - glimpse * 68, 619, .71 * glimpse, t);
-  halo(c, x, y, 126 + fall * 41, 17, '#684c33', .49);
+  halo(c, x, y, 126, 17, '#684c33', .49 * (1 - dissolve));
   if (t < 8.66) {
     const pull = step(t, 8.27, 8.79);
     a.bow(c, x + 47 * pull, y, 612, { facing: -1, lean: -.035 * offer + .067 * alert + .133 * pull,
       head: .094 * offer - .18 * alert, hand: -.1 * offer + .045 * alert,
       face: t > 5.19 ? a.glance : null, rise: 1 + sin(t * 3) * .005 });
-  } else if (t < 19.02) {
+  } else if (dissolve < 1) {
     const flinch = pulse(t, 8.57, 9, 9.62) + pulse(t, 17, 18.53, 19.12);
+    c.save();
+    c.globalAlpha *= 1 - dissolve;
     a.fear(c, x, y - 9 * sin(4 * PI * back), 587 - 48 * back, {
       lean: .065 * flinch - .013 * sin(t * 3), head: -.105 * flinch + .085 * sin(t * 2),
-      ribbon: .24 * flinch + .073 * sin(t * 4), rise: 1 - .16 * fall });
-  } else if (t < 19.65) {
-    a.sit(c, 374, y, 446, { facing: -1, lean: -.93 * fall, rise: 1 - .29 * fall });
-  } else {
-    a.down(c, 359, 1051, 396, { facing: -1, rise: 1 - .059 * pulse(t, 19.68, 19.85, 20.27) });
+      ribbon: .24 * flinch + .073 * sin(t * 4) });
+    c.restore();
   }
-  const cloud = pulse(t, 18.38, 19.14, 20.94);
-  for (let i = 0; i < 4; i++) {
-    mist(c, a, 319 + 131 * sin(t * 2 + 2 * i), 934 - i * 119 - 106 * drift, 553,
-      cloud * .91, i % 2 ? 1 : -1);
-  }
-  apparition(c, a, 345 + sin(t * 3) * 44, 629 - drift * 858,
-    524 - 137 * drift, step(t, 18.59, 19.1) - step(t, 21.35, 22.96), t);
+  // The cloud blooms at the impact point, then unwinds into the valley.
+  if (t < 18.54 || t >= 22.8) return;
+  const drift = step(t, 18.62, 22.8);
+  const opacity = dissolve * (1 - step(t, 19.1, 22.8));
+  c.save();
+  c.translate(x - 32 - 92 * drift, y - 260 - 334 * drift);
+  halo(c, 0, 0, 188 + drift * 128, 340, '#fff6e9', .92 * opacity);
+  c.rotate(-.45 + .36 * drift);
+  mist(c, a, 14 + 174 * drift, -83 - 88 * drift, 337 + 132 * dissolve, opacity * .69);
+  c.rotate(.63);
+  mist(c, a, -48 - 125 * drift, 85 + 56 * drift, 409 + 126 * drift, opacity * .65, -1);
+  c.rotate(-.29);
+  mist(c, a, 0, 0, 323 + 99 * dissolve + 168 * drift, opacity);
+  c.restore();
 }
 
 function eyes(c, x, y, intensity) {

@@ -57,12 +57,32 @@
   display: none;
 }
 
+.cloud-controls .bone-control:disabled {
+  opacity: .38;
+  cursor: default;
+}
+
+.ridge-page,
+.valley-page,
 .cloud-page {
   position: absolute;
   inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ridge-page {
+  object-fit: contain;
+}
+
+.valley-page {
+  z-index: 5;
+  overflow: hidden;
+}
+
+.cloud-page {
   z-index: 6;
   background: var(--sky) center / 100% 100%;
-  transform: translateX(-100%);
 }
 
 /* Continue the unbroken bank of mist behind the loose, movable cloud. */
@@ -73,8 +93,6 @@
   background: var(--sky) 50% 39.5% / 100% 1100%;
   mask-image: linear-gradient(transparent, black 26% 80%, transparent);
 }
-
-.cloud-page.is-open { transform: none; }
 
 .riding-cloud {
   position: absolute;
@@ -179,7 +197,7 @@
 
 /* The valley's continuation covers the top 1182 of the cave's 1232
    matching rows. Align those rows across the two papers after zoom-out. */
-.second-forest > .cave-far {
+.second-forest .cave-far {
   height: calc(100% * 1232 / 1182);
 }
 

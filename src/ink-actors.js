@@ -1,7 +1,6 @@
 import rider from './assets/peach-rider.png';
 import monkey from './assets/wukong-poses.png';
 import maiden from './assets/maiden-poses.png';
-import fallen from './assets/maiden-fall.png';
 import monk from './assets/tang-poses.png';
 import pig from './assets/bajie-poses.png';
 import sand from './assets/wujing-poses.png';
@@ -90,8 +89,8 @@ function expression(sheet, box, pivot, outline, height) {
 }
 
 export async function loadCast() {
-  const [flight, sun, girl, shell, tang, zhu, sha, hands, spirit, cloud] = await Promise.all(
-    [rider, monkey, maiden, fallen, monk, pig, sand, guard, demon, mist].map(async url => {
+  const [flight, sun, girl, tang, zhu, sha, hands, spirit, cloud] = await Promise.all(
+    [rider, monkey, maiden, monk, pig, sand, guard, demon, mist].map(async url => {
       const image = new Image();
       image.src = url;
       await image.decode();
@@ -149,10 +148,6 @@ export async function loadCast() {
         head: [1305, 161, 'M1180 40H1405V178L1343 149L1319 166L1283 157L1203 191Z'],
         ribbon: [1215, 398, 'M1096 451L1160 425L1206 386L1199 449L1140 482L1096 508Z'],
       }),
-    sit: pose(shell, [413, 143, 484, 629], [652, 752, 590],
-      'M413 667L455 514L493 145H846L887 643L856 772H530L427 728L443 682Z'),
-    down: pose(shell, [601, 802, 653, 376], [912, 1157, 590],
-      'M601 1037L691 802H1254V1178H672L667 1091L626 1082Z'),
     mounted: pose(tang, [0, 10, 440, 540], [220, 550, 540],
       'M0 10H440V337L406 410V550H0Z', {
         head: [208, 110, 'M139 10H268V143L208 116L167 106Z'],
