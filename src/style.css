@@ -588,14 +588,16 @@ body {
   pointer-events: none;
 }
 
-.forest-zoom-button {
+.forest-zoom-button,
+.bone-control {
+  --corner-control-size: 32px;
   position: absolute;
-  z-index: 12;
+  z-index: 24;
   left: 8px;
   bottom: 8px;
   display: grid;
-  width: 0.7cm;
-  height: 0.7cm;
+  width: var(--corner-control-size);
+  height: var(--corner-control-size);
   place-items: center;
   overflow: hidden;
   padding: 0;
@@ -605,14 +607,23 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+.forest-zoom-button {
+  z-index: 12;
+}
+
 .forest-zoom-icon-window img {
   position: absolute;
   inset: 0;
+}
+
+.forest-zoom-icon-window img,
+.bone-control img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: contain;
   pointer-events: none;
+  user-select: none;
 }
 
 .tang-dialogue {
@@ -804,32 +815,6 @@ body {
 .bone-thought-meat-mask img {
   opacity: 0;
   transition: opacity 220ms ease;
-}
-
-.bone-control {
-  position: absolute;
-  z-index: 24;
-  left: 8px;
-  bottom: 8px;
-  display: grid;
-  width: 0.7cm;
-  height: 0.7cm;
-  place-items: center;
-  overflow: hidden;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.bone-control img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  pointer-events: none;
-  user-select: none;
 }
 
 .bone-scene.is-returning {

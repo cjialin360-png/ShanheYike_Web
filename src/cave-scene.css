@@ -42,8 +42,6 @@
 
 .peach-controls .bone-control {
   position: static;
-  width: 32px;
-  height: 32px;
   pointer-events: auto;
 }
 
