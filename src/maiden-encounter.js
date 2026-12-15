@@ -186,7 +186,7 @@ function paint(ctx, art, t) {
   }
 }
 
-export function mountMaidenEncounter(stage, forest, signal) {
+export function mountMaidenEncounter(stage, panel, signal, onHeld) {
   const images = [posesUrl, mistUrl, bubbleUrl, riceUrl].map(src => {
     const image = new Image();
     image.src = src;
@@ -207,6 +207,8 @@ export function mountMaidenEncounter(stage, forest, signal) {
     run += 1;
     cancelAnimationFrame(frame);
     canvas.remove();
+    ctx.clearRect(0, 0, WIDTH, HEIGHT);
+    delete canvas.dataset.state;
     stage.inert = false;
     stage.classList.remove('is-offering');
   }
@@ -216,7 +218,7 @@ export function mountMaidenEncounter(stage, forest, signal) {
     const id = ++run;
     stage.classList.add('is-offering');
     stage.inert = true;
-    forest.append(canvas);
+    panel.append(canvas);
     try {
       await Promise.all(images.map(image => image.decode()));
       if (id !== run) return;
@@ -227,7 +229,12 @@ export function mountMaidenEncounter(stage, forest, signal) {
         const t = Math.min(END, (now - startTime) / 1000);
         paint(ctx, art, t);
         if (t < END) frame = requestAnimationFrame(tick);
-        else canvas.dataset.state = 'held';
+        else {
+          canvas.dataset.state = 'held';
+          stage.classList.remove('is-offering');
+          stage.inert = false;
+          onHeld();
+        }
       }
       frame = requestAnimationFrame(tick);
     } catch (error) {
@@ -240,4 +247,5 @@ export function mountMaidenEncounter(stage, forest, signal) {
   stage.addEventListener('valley-aligned', start, { signal });
   document.querySelector('#reset').addEventListener('click', clear, { signal });
   signal.addEventListener('abort', clear, { once: true });
+  return canvas;
 }

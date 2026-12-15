@@ -8,7 +8,7 @@ import rightLandscape from './assets/peach-landscape-right.png';
 import leftArrow from './assets/forest-left.png';
 import rightArrow from './assets/forest-right.png';
 import { createTravellers } from './travellers.js';
-import { mountMaidenEncounter } from './maiden-encounter.js';
+import { mountCloudQuest } from './cloud-quest.js';
 import './cave-scene.css';
 
 function picture(src, className) {
@@ -20,7 +20,7 @@ function picture(src, className) {
   return image;
 }
 
-function preparePeachPanorama(signal, onLastPanelChange) {
+function preparePeachPanorama(signal, onChange) {
   const track = document.createElement('div');
   track.className = 'peach-track';
   const panels = [leftLandscape, middleLandscape, rightLandscape].map((src, index) => {
@@ -56,7 +56,7 @@ function preparePeachPanorama(signal, onLastPanelChange) {
     const next = current + direction;
     if (sliding || !panels[next]) return;
     sliding = true;
-    if (current === panels.length - 1) onLastPanelChange(false);
+    onChange();
     // Move both panels together inside the same clipped artwork.
     panels[next].style.left = `${direction * 100}%`;
     panels[next].hidden = false;
@@ -74,10 +74,10 @@ function preparePeachPanorama(signal, onLastPanelChange) {
     left.hidden = current === 0;
     right.hidden = current === panels.length - 1;
     sliding = false;
-    if (current === panels.length - 1) onLastPanelChange(true);
+    onChange();
   }
 
-  return async (forest, mountains, picking) => {
+  async function mount(forest, mountains, picking) {
     await Promise.all([...track.querySelectorAll('img'), ...controls.querySelectorAll('img')]
       .map(image => image.decode()));
     if (signal.aborted) return;
@@ -85,6 +85,14 @@ function preparePeachPanorama(signal, onLastPanelChange) {
     mountains.replaceWith(track);
     panels[0].append(picking);
     forest.append(controls);
+  }
+
+  return {
+    mount, panels,
+    get index() { return sliding ? -1 : current; },
+    async returnToValley() {
+      while (!signal.aborted && current < panels.length - 1) await slide(1);
+    },
   };
 }
 
@@ -110,31 +118,10 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
   let secondForest;
   let partyReady = false;
   let caveReady = false;
-  let valleyReady = false;
-  let lastPanelReady = false;
-  let aligned = false;
+  let panorama;
+  let quest;
   const animations = new Set();
   let hotspot;
-
-  function checkAlignment() {
-    if (!valleyReady || signal.aborted) return;
-    // Suspend readiness while dragging. Releasing in place is not a new match.
-    if (document.querySelector('.artwork.is-dragging')) {
-      stage.classList.remove('is-valley-aligned');
-      return;
-    }
-    const leftSlot = Number(secondForest.closest('.scroll')?.dataset.slot);
-    const rightSlot = Number(forest.closest('.scroll')?.dataset.slot);
-    const ready = lastPanelReady && rightSlot === leftSlot + 1;
-    stage.classList.toggle('is-valley-aligned', ready);
-    if (aligned === ready) return;
-    aligned = ready;
-    if (ready) {
-      stage.dispatchEvent(new CustomEvent('valley-aligned', {
-        bubbles: true, detail: { leftSlot, rightSlot },
-      }));
-    }
-  }
 
   function animate(element, frames, duration) {
     const animation = element.animate(frames, {
@@ -187,10 +174,7 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
 
   next(advance, async () => {
     advance.remove();
-    const showPanorama = preparePeachPanorama(signal, ready => {
-      lastPanelReady = ready;
-      checkAlignment();
-    });
+    panorama = preparePeachPanorama(signal, () => quest?.checkAlignment());
     await party.leave();
     if (signal.aborted) return;
     forest.append(picking);
@@ -225,7 +209,7 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
       target.append(secondForest);
       return secondForest;
     }, async () => {
-      showPanorama(forest, mountains, picking).catch(error => {
+      panorama.mount(forest, mountains, picking).catch(error => {
         if (!signal.aborted) console.error('摘桃山景加载失败', error);
       });
       await party.enter(secondForest);
@@ -287,7 +271,6 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
 
   next(zoomOut, async () => {
     zoomOut.remove();
-    mountMaidenEncounter(stage, forest, signal);
     // Use a fresh node so the previous zoom animation cannot override this one.
     const valley = picture(farUrl, 'cave-far');
     await valley.decode();
@@ -306,17 +289,7 @@ export function mountCaveScene(ridge, forest, arrow, zoomOut) {
     ]);
     if (signal.aborted) return;
     near.remove();
-    valleyReady = true;
-    // A drag, drop or reset reparents artwork nodes directly under .paper.
-    const observer = new MutationObserver(checkAlignment);
-    for (const paper of stage.querySelectorAll('.paper')) {
-      observer.observe(paper, { childList: true });
-    }
-    signal.addEventListener('abort', () => {
-      observer.disconnect();
-      stage.classList.remove('is-valley-aligned');
-    }, { once: true });
-    checkAlignment();
+    quest = mountCloudQuest(stage, secondForest, forest, panorama, picking, signal);
   });
 
   function makePortable(layer, home, destination, onDrop) {
