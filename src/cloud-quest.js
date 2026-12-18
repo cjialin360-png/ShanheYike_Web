@@ -9,6 +9,7 @@ import { mountMaidenEncounter } from './maiden-encounter.js';
 import { loadCast } from './ink-actors.js';
 import { paintDeparture, paintStrike } from './first-strike.js';
 import { prepareReunion, paintReunion, reunionDuration } from './reunion.js';
+import { writeEndingTitle } from './ending-title.js';
 import { guide } from './action-guide.js';
 
 const width = 591;
@@ -251,11 +252,14 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
         const first = papers[0].getBoundingClientRect();
         const edges = papers.map(p => (p.getBoundingClientRect().left - first.left) * width / first.width);
         stage.dataset.story = 'reunion';
-        run(reunionDuration, (ctx, t) => paintReunion(ctx, art, ending.cast, t, edges, slot), () => {
-          drawing.canvas.remove();
-          drawing = null;
-          stage.dataset.story = 'held';
-        });
+        await new Promise(resolve => run(reunionDuration,
+          (ctx, t) => paintReunion(ctx, art, ending.cast, t, edges, slot), resolve));
+        if (signal.aborted || generation !== id) return;
+        drawing.canvas.remove();
+        drawing = null;
+        stage.dataset.story = 'inscription';
+        await writeEndingTitle(papers);
+        if (!signal.aborted && generation === id) stage.dataset.story = 'held';
         return;
       }
       drawing = surface(panorama.panels[0], '悟空捧桃驾云飞走');
@@ -340,6 +344,10 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
     drawing?.canvas.remove();
     drawing = null;
     for (const panel of stage.querySelectorAll('.valley-extension')) panel.remove();
+    for (const title of stage.querySelectorAll('.ending-title')) {
+      for (const animation of title.getAnimations({ subtree: true })) animation.cancel();
+      title.remove();
+    }
     stage.inert = false;
     stage.classList.remove('is-striking', 'is-valley-aligned');
     delete stage.dataset.story;

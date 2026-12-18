@@ -1,5 +1,6 @@
 // Outlines from Zhi Mang Xing (钟齐志莽行书), normalized for the brush masks.
 // https://github.com/google/fonts/tree/main/ofl/zhimangxing — public/zhi-mang-xing-OFL.txt
+import { writeInkTitle } from './ink-title.js';
 import glyphs from './assets/opening-glyphs.json';
 
 // Preserve the original right-to-left columns and writing time of each character.
@@ -18,7 +19,7 @@ const lettering = [
     [96, 15, 'M65 19 Q49 28 41 47 L40 55'],
     [165, 13, 'M38 53 L55 46 L52 60 L68 32'],
     [172, 13, 'M68 32 Q75 31 73 40 L70 84 Q68 90 51 83'],
-  ]],
+  ], 180],
   ['异', 134, 110, [
     [121, 15, 'M31 19 L51 5 Q64 4 54 20'],
     [85, 14, 'M54 20 Q49 21 40 27'],
@@ -40,40 +41,9 @@ const lettering = [
   ]],
 ];
 
-function svgElement(tag, attrs) {
-  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
-  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
-  return node;
-}
-
-export async function writeOpeningTitle(stage) {
-  const title = svgElement('svg', {
-    class: 'opening-title', viewBox: '0 0 1000 563', role: 'img', 'aria-label': '山河异客',
+export function writeOpeningTitle(stage) {
+  return writeInkTitle(stage, {
+    className: 'opening-title', viewBox: '0 0 1000 563', label: '山河异客',
+    scale: 1.4, lettering, glyphs,
   });
-  const strokes = [];
-  let delay = 0;
-  for (const [letter, x, y, paths] of lettering) {
-    const group = svgElement('g', { transform: `translate(${x} ${y}) scale(1.4) translate(-50 -50)` });
-    const mask = svgElement('mask', {
-      id: `title-ink-${letter}`, maskUnits: 'userSpaceOnUse', x: -10, y: -10, width: 120, height: 120,
-    });
-    for (const [duration, width, guide] of paths) {
-      const brush = svgElement('path', {
-        d: guide, fill: 'none', stroke: 'white', 'stroke-width': width, 'stroke-linecap': 'round',
-        'stroke-linejoin': 'round', pathLength: 1, 'stroke-dasharray': '1 5', 'stroke-dashoffset': 3,
-      });
-      mask.append(brush);
-      strokes.push({ brush, duration, delay });
-      delay += duration;
-    }
-    group.append(mask, svgElement('path', { d: glyphs[letter], mask: `url(#${mask.id})` }));
-    title.append(group);
-    delay += letter === '河' ? 180 : 80;
-  }
-  stage.append(title);
-  const writing = strokes.map(({ brush, duration, delay }) => brush.animate(
-    [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }],
-    { delay, duration, fill: 'forwards', easing: 'ease-in-out' },
-  ));
-  await Promise.all(writing.map(animation => animation.finished));
 }

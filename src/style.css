@@ -981,7 +981,8 @@ body {
   isolation: isolate;
 }
 
-.opening-title {
+.opening-title,
+.ending-title {
   position: absolute;
   inset: 0;
   z-index: 3;
@@ -989,6 +990,14 @@ body {
   height: 100%;
   fill: #241e19;
   pointer-events: none;
+}
+
+.ending-title {
+  z-index: 7;
+  filter: drop-shadow(0 0 2px #fff6e5);
+}
+
+.opening-title {
   transition: opacity 360ms ease-out;
 }
 
