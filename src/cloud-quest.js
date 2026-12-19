@@ -208,7 +208,10 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
     let previous;
     let t = 0;
     const { ctx, span, origin, canvas } = drawing;
-    function tick(now) {
+    function tick() {
+      // The first RAF timestamp can predate the synchronous draw after reveal().
+      // Sample the same monotonic clock for both draws.
+      const now = performance.now();
       // Pausing a tab should not skip the performance on return.
       if (previous !== undefined) t = Math.min(duration, t + Math.min(100, now - previous) / 1000);
       previous = now;
@@ -220,7 +223,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
         finish();
       }
     }
-    tick(performance.now());
+    tick();
   }
 
   async function playSequence(part, drop) {

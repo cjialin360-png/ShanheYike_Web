@@ -101,7 +101,9 @@ export const reunionDuration = fade + 1.8;
 // Adjacent drawings share a contact point. Only blend the two poses around
 // a change of gesture, with live joint motion on either side of it.
 function sequence(c, t, poses) {
-  const index = poses.findLastIndex(([at]) => at <= t);
+  // Hold the first pose even if the frame precedes its first keyframe.
+  let index = poses.length - 1;
+  while (index > 0 && poses[index][0] > t) index--;
   const [at, draw, blend = .19] = poses[index];
   if (index === 0 || t >= at + blend) return draw();
   const amount = step(t, at, at + blend);
