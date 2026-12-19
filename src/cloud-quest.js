@@ -83,6 +83,7 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
 
   let scene = valley;
   let turns = [];
+  let landscapeFades = [];
   let aligned = false;
   let offered = false;
   let flown = false;
@@ -260,6 +261,16 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
         if (signal.aborted || generation !== id) return;
         drawing.canvas.remove();
         drawing = null;
+        // Fade just the four paintings. The inscription sits above them on the paper.
+        stage.dataset.story = 'fading';
+        const landscapes = [party, forest, ...stage.querySelectorAll('.valley-extension')];
+        const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1000;
+        landscapeFades = landscapes.map(layer => layer.animate(
+          [{ opacity: 1 }, { opacity: .6 }],
+          { duration, easing: 'ease-in-out', fill: 'forwards' },
+        ));
+        await Promise.all(landscapeFades.map(animation => animation.finished));
+        if (signal.aborted || generation !== id) return;
         stage.dataset.story = 'inscription';
         await writeEndingTitle(papers);
         if (!signal.aborted && generation === id) stage.dataset.story = 'held';
@@ -342,6 +353,8 @@ export function mountCloudQuest(stage, party, forest, panorama, picking, signal)
     guide();
     for (const animation of turns) animation.cancel();
     turns = [];
+    for (const animation of landscapeFades) animation.cancel();
+    landscapeFades = [];
     cancelAnimationFrame(frame);
     release({ type: 'blur' });
     drawing?.canvas.remove();
